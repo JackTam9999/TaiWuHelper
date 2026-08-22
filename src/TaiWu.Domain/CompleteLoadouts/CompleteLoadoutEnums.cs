@@ -61,6 +61,39 @@ public enum CompleteLoadoutFeasibilityStatus
     Conflicting
 }
 
+public enum CompleteLoadoutHardGateKind
+{
+    SupportedSourceVersion,
+    StableIdentity,
+    Ownership,
+    Category,
+    Mastery,
+    Breakthrough,
+    Direction,
+    RawEffect,
+    TacticalRole,
+    RuleEvidence,
+    ExecutionRequirements,
+    InnerPowerBacklash,
+    ActiveRole,
+    EffectiveCost,
+    LegendaryCost,
+    InnerPowerContribution,
+    UniversalSlots,
+    CategoryCapacity
+}
+
+public enum CompleteLoadoutFeasibilityLimitationKind
+{
+    None,
+    CurrentState,
+    ManualPreparation,
+    MissingEvidence,
+    UnsupportedEvidence,
+    ConflictingEvidence,
+    VerifiedRuleLimitation
+}
+
 public enum CompleteLoadoutDeviationKind
 {
     ExactMatch,

@@ -144,26 +144,14 @@ public static class CombatLoadoutFeasibilityValidator
         ProposedCombatLoadout proposal,
         List<CombatLoadoutFeasibilityFailure> failures)
     {
-        var learnedById = player.LearnedSkills.ToDictionary(
-            skill => skill.SkillId);
-        if (proposal.Skills.NeigongSkillIds.Any(
-                skillId => !learnedById.ContainsKey(skillId)))
+        if (proposal.Skills.NeigongSkillIds.Any(skillId =>
+                player.LearnedSkills.All(skill => skill.SkillId != skillId)))
         {
             return;
         }
 
-        var currentConfiguredTotal = player.EquippedSkills.NeigongSkillIds
-            .Where(learnedById.ContainsKey)
-            .Sum(skillId =>
-                learnedById[skillId].SlotContribution.Generic);
-        var persistentBonus = Math.Max(
-            0,
-            player.GenericSlotAllocation.TotalSlots
-            - currentConfiguredTotal);
-        var proposedConfiguredTotal = proposal.Skills.NeigongSkillIds.Sum(
-            skillId => learnedById[skillId].SlotContribution.Generic);
-        var expectedTotal = checked(
-            persistentBonus + proposedConfiguredTotal);
+        var expectedTotal = CombatSlotBudgetCalculator
+            .CalculateProposedGenericSlotTotal(player, proposal.Skills);
 
         if (proposal.GenericSlotAllocation.TotalSlots != expectedTotal)
         {

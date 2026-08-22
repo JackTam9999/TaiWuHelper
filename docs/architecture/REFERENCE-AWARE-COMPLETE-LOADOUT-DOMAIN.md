@@ -114,11 +114,13 @@ The new contracts reference only Domain types from `CombatSnapshots` and
 `TacticalCombat`. They do not reference Application, Infrastructure, ASP.NET,
 Blazor, filesystem, process, reflection, screenshot/OCR, or GameData types.
 
-E9-003 should consume `CompleteLoadoutReference` and produce a
-`CompleteLoadoutReferenceFeasibility` by reusing existing coupled hard gates.
-It must not weaken unknown, unsupported, or conflicting facts into false or
-empty values. E9-004 and E9-005 should construct `CompleteSelectedLoadout` and
-typed deviations; E9-006 should be the first layer to assemble the final
+E9-003 now consumes `CompleteLoadoutReference` and produces a
+`CompleteLoadoutExactReferenceEvaluation` by reusing existing coupled hard
+gates. Unknown, unsupported, and conflicting facts remain typed instead of
+becoming false or empty values; see
+[Reference-aware exact feasibility](REFERENCE-AWARE-EXACT-FEASIBILITY.md).
+E9-004 and E9-005 should construct `CompleteSelectedLoadout` and typed
+deviations; E9-006 should be the first layer to assemble the final
 `CompleteLoadoutResult` in the live workflow.
 
 ## Verification

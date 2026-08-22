@@ -216,6 +216,43 @@ Readiness is independent of selection mode:
 - future prerequisites remain unsatisfied; and
 - missing or conflicting evidence remains typed and cannot satisfy an effect.
 
+## E9-003 exact-reference feasibility evidence
+
+The implemented Domain evaluator consumes one immutable reference, player
+snapshot, projected tactical context, and exact tactical rule resolution. The
+Application boundary rejects a context whose source-revision fingerprint does
+not equal the supplied snapshot. Evaluation iterates the reference directly,
+so the 32-item reference bound and cancellation token apply before general
+candidate-discovery or combination limits.
+
+Each result fact records a typed hard-gate kind, stable reason, evidence,
+limitation, category, and every affected reference skill. Direction failure
+does not stop independent mastery, legendary, effective-cost, universal, or
+capacity evaluation; the multi-failure scenario therefore retains all known
+reasons.
+
+| Scenario evidence | Implemented result |
+|---|---|
+| Exact stable IDs, normalized directions, costs, universal allocation, and five budgets | `Satisfied`, `ReadyNow`, five resolved categories |
+| Completed verified direction | `ReadyNow` |
+| Immediately formable requested breakthrough under the preparation horizon | `Satisfied`, `FeasibleAfterManualPreparation`; role effect omitted from current assignments until the step is completed |
+| Same breakthrough under `ReadyNowOnly` | `Unsatisfied`, `NotFeasible` |
+| Future/unread breakthrough or currently formable wrong direction | `Unknown` or `Unsatisfied`; no resolved selected direction |
+| Raw `Neutral` snapshot value | Remains normalized `Neutral`; never aliases Direct, Reverse, or pending breakthrough |
+| Active-use element equals current backlash element | `INNER_POWER_BACKLASH_ON_USE`, `Unsatisfied`; reference-parity inner power remains outside the active-use gate |
+| Two different active-agility requirements | `ACTIVE_AGILITY_ROLE_CONFLICT` with both affected reference IDs |
+| Empty observed weapon/resource/trick-manual condition or invalid distance | `Unsatisfied` |
+| The same input not captured | `Unknown` |
+| Conflicting observed active role | `Conflicting` |
+| Unsupported exact source/rule version | `Unsupported` |
+| Inner-power generic contribution disagrees with the reference universal total | `COUPLED_UNIVERSAL_TOTAL_MISMATCH`; downstream category derivation is not accepted |
+
+All five derived category budgets use the authoritative observed current
+budget and universal allocation as the baseline, then apply only typed inner
+power contributions, verified mastery, and exact legendary assignments. A
+missing or conflicting baseline remains unresolved; it is not replaced by an
+arithmetic guess.
+
 ## Source precedence and conflict rules
 
 1. A clear current-screen observation controls displayed current values.

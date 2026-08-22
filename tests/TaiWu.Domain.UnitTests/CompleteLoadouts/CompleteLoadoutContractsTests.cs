@@ -194,6 +194,46 @@ public sealed class CompleteLoadoutContractsTests
     }
 
     [Fact]
+    public void Feasibility_fact_types_limitation_and_all_affected_items()
+    {
+        var fact = new CompleteLoadoutFeasibilityFact(
+            "DIRECTION_UNKNOWN",
+            CompleteLoadoutFeasibilityStatus.Unknown,
+            SkillCategory.Attack,
+            referenceSkillId: 100,
+            evidenceReferences: ["save:direction"],
+            gateKind: CompleteLoadoutHardGateKind.Direction);
+
+        Assert.Equal(
+            CompleteLoadoutFeasibilityLimitationKind.MissingEvidence,
+            fact.LimitationKind);
+        Assert.Equal("DIRECTION_UNKNOWN", fact.LimitationCode);
+        Assert.Equal([100], fact.AffectedReferenceSkillIds);
+        Assert.Throws<ArgumentException>(() =>
+            new CompleteLoadoutFeasibilityFact(
+                "DUPLICATE_AFFECTED_ITEM",
+                CompleteLoadoutFeasibilityStatus.Unknown,
+                referenceSkillId: 100,
+                affectedReferenceSkillIds: [100]));
+
+        var reference = Reference();
+        var feasibility = new CompleteLoadoutReferenceFeasibility(
+            reference.Fingerprint,
+            [new CompleteLoadoutFeasibilityFact(
+                "FOREIGN_AFFECTED_ITEM",
+                CompleteLoadoutFeasibilityStatus.Unknown,
+                affectedReferenceSkillIds: [999])]);
+        Assert.Throws<ArgumentException>(() => new CompleteLoadoutResult(
+            reference,
+            feasibility,
+            CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout,
+            CompleteLoadoutExecutionReadiness.NotFeasible(),
+            null,
+            [],
+            CompleteLoadoutSearchCompleteness.Exhaustive()));
+    }
+
+    [Fact]
     public void Selected_loadout_contains_all_categories_roles_and_unused_capacity()
     {
         var selected = SelectedLoadout(reverseInput: true);

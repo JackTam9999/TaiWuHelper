@@ -71,6 +71,95 @@ public static class CombatSlotBudgetCalculator
             proposedLegendaryCostAssignments = null)
     {
         ArgumentNullException.ThrowIfNull(player);
+        return CalculateProposedCore(
+            player,
+            proposedLoadout,
+            proposedGenericSlotAllocation,
+            player.SlotBudgets,
+            player.GenericSlotAllocation,
+            proposedLegendaryCostAssignments);
+    }
+
+    public static SlotBudgetSet CalculateProposedFromObservedBaseline(
+        PlayerCombatSnapshot player,
+        CombatLoadoutSnapshot proposedLoadout,
+        GenericSlotAllocation proposedGenericSlotAllocation,
+        SlotBudgetSet observedCurrentBudgets,
+        GenericSlotAllocation observedCurrentGenericSlotAllocation,
+        IEnumerable<LegendaryBookCostAssignment>?
+            proposedLegendaryCostAssignments = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(observedCurrentBudgets);
+        ArgumentNullException.ThrowIfNull(
+            observedCurrentGenericSlotAllocation);
+        return CalculateProposedCore(
+            player,
+            proposedLoadout,
+            proposedGenericSlotAllocation,
+            observedCurrentBudgets,
+            observedCurrentGenericSlotAllocation,
+            proposedLegendaryCostAssignments);
+    }
+
+    public static int CalculateProposedGenericSlotTotal(
+        PlayerCombatSnapshot player,
+        CombatLoadoutSnapshot proposedLoadout,
+        GenericSlotAllocation? observedCurrentAllocation = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(proposedLoadout);
+        var learnedById = player.LearnedSkills.ToDictionary(
+            skill => skill.SkillId);
+        ValidateEquippedSkills(player.EquippedSkills, learnedById);
+        ValidateProposedNeigong(proposedLoadout, learnedById);
+        var currentConfiguredTotal = GetEquippedNeigong(
+                player.EquippedSkills,
+                learnedById)
+            .Sum(skill => skill.SlotContribution.Generic);
+        var currentAllocation = observedCurrentAllocation
+            ?? player.GenericSlotAllocation;
+        var persistentBonus = Math.Max(
+            0,
+            currentAllocation.TotalSlots - currentConfiguredTotal);
+        var proposedConfiguredTotal = GetEquippedNeigong(
+                proposedLoadout,
+                learnedById)
+            .Sum(skill => skill.SlotContribution.Generic);
+        return checked(persistentBonus + proposedConfiguredTotal);
+    }
+
+    private static void ValidateProposedNeigong(
+        CombatLoadoutSnapshot proposedLoadout,
+        IReadOnlyDictionary<int, CombatSkillSnapshot> learnedById)
+    {
+        foreach (var skillId in proposedLoadout.NeigongSkillIds)
+        {
+            if (!learnedById.TryGetValue(skillId, out var skill))
+            {
+                throw new ArgumentException(
+                    $"Equipped skill {skillId} is not learned.",
+                    nameof(proposedLoadout));
+            }
+
+            if (skill.Category != SkillCategory.Neigong)
+            {
+                throw new ArgumentException(
+                    $"Equipped skill {skillId} belongs to {skill.Category}, not Neigong.",
+                    nameof(proposedLoadout));
+            }
+        }
+    }
+
+    private static SlotBudgetSet CalculateProposedCore(
+        PlayerCombatSnapshot player,
+        CombatLoadoutSnapshot proposedLoadout,
+        GenericSlotAllocation proposedGenericSlotAllocation,
+        SlotBudgetSet observedCurrentBudgets,
+        GenericSlotAllocation observedCurrentGenericSlotAllocation,
+        IEnumerable<LegendaryBookCostAssignment>?
+            proposedLegendaryCostAssignments)
+    {
         ArgumentNullException.ThrowIfNull(proposedLoadout);
         ArgumentNullException.ThrowIfNull(proposedGenericSlotAllocation);
 
@@ -93,9 +182,9 @@ public static class CombatSlotBudgetCalculator
                 var configuredCurrentCapacity = CalculateConfiguredCapacity(
                     category,
                     currentNeigong,
-                    player.GenericSlotAllocation);
+                    observedCurrentGenericSlotAllocation);
                 var observedCapacityAdjustment = checked(
-                    player.SlotBudgets[category].Capacity
+                    observedCurrentBudgets[category].Capacity
                     - configuredCurrentCapacity);
                 var configuredProposedCapacity = CalculateConfiguredCapacity(
                     category,

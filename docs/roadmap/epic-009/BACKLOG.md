@@ -278,7 +278,7 @@ mode, search completeness, canonical ordering, and semantic fingerprints.
 
 ### E9-003 — Evaluate the requested reference through every hard gate
 
-**Status:** Planned
+**Status:** Complete
 
 **Priority:** P0
 
@@ -295,43 +295,43 @@ state; do not duplicate gate semantics in a reference-only evaluator.
 
 #### Acceptance criteria
 
-- [ ] Exact reference evaluation occurs before general option pruning or
+- [x] Exact reference evaluation occurs before general option pruning or
       combination limits.
-- [ ] Every item is resolved by stable skill ID, exact normalized direction,
+- [x] Every item is resolved by stable skill ID, exact normalized direction,
       exact raw effect identity where required, and supported source version.
-- [ ] Ownership, mastery, breakthrough, potential direction, current direction,
+- [x] Ownership, mastery, breakthrough, potential direction, current direction,
       effect, backlash, active role, inner power, weapon, trick, distance,
       resource, effective cost, legendary cost, and category capacity are
       evaluated through shared gates.
-- [ ] Weapon, trick, distance, resource, and other requirement inputs retain
+- [x] Weapon, trick, distance, resource, and other requirement inputs retain
       available, unavailable, unsupported, and conflicting state through the
       coupled validator rather than becoming empty collections.
-- [ ] Confirmed absence produces `unsatisfied`; missing evidence produces
+- [x] Confirmed absence produces `unsatisfied`; missing evidence produces
       `unknown`; unsupported and conflicting evidence retain their own states.
-- [ ] A completed and verified direction may be `ReadyNow`.
-- [ ] A not-yet-completed breakthrough may be
+- [x] A completed and verified direction may be `ReadyNow`.
+- [x] A not-yet-completed breakthrough may be
       `FeasibleAfterManualPreparation` only when the current snapshot proves it
       is immediately available and the existing read pages can form the exact
       requested direction; its effect is not counted before the manual step.
-- [ ] A breakthrough that requires future or unread pages, or cannot form the
+- [x] A breakthrough that requires future or unread pages, or cannot form the
       requested direction, remains unsatisfied or unknown and cannot satisfy a
       tactical invariant.
-- [ ] Direct, Reverse, neutral, and not-yet-broken-through states cannot be
+- [x] Direct, Reverse, neutral, and not-yet-broken-through states cannot be
       confused by raw GameData enum values.
-- [ ] An infeasible active pure-element skill remains rejected under current
+- [x] An infeasible active pure-element skill remains rejected under current
       inner-power backlash even when the same element is safe as equipped inner
       power.
-- [ ] Mutually exclusive active defense and agility effects are not summed as
+- [x] Mutually exclusive active defense and agility effects are not summed as
       simultaneous protection.
-- [ ] Static catalogue cost is adjusted only by verified mastery or legendary
+- [x] Static catalogue cost is adjusted only by verified mastery or legendary
       placement evidence for the current candidate.
-- [ ] Category caps use observed values where authoritative and preserve any
+- [x] Category caps use observed values where authoritative and preserve any
       unresolved derivation instead of overwriting the display.
-- [ ] Coupled inner-power contributions and universal allocation are validated
+- [x] Coupled inner-power contributions and universal allocation are validated
       before downstream category feasibility is accepted.
-- [ ] Each failure and unresolved check retains typed reason, evidence,
+- [x] Each failure and unresolved check retains typed reason, evidence,
       limitation, and affected reference items.
-- [ ] Unit tests cover exact feasibility, each hard-gate rejection, unknowns,
+- [x] Unit tests cover exact feasibility, each hard-gate rejection, unknowns,
       conflicts, confirmed absence versus missing weapon and trick evidence,
       direction normalization, ready-now and prepared readiness, active-role
       boundaries, and capacity coupling.
@@ -340,6 +340,28 @@ state; do not duplicate gate semantics in a reference-only evaluator.
 
 - Focused Domain and Application feasibility tests.
 - Reference feasibility section in the E9-000 scenario.
+
+#### Delivered evidence
+
+- `CompleteLoadoutExactReferenceEvaluator` evaluates the bounded reference
+  directly, before `TacticalCandidateDiscovery` limits, while reusing its
+  mastery, direction, effect, execution, backlash, cost, category, and
+  universal-slot gates.
+- The shared tactical requirement adapter now preserves `Unknown`,
+  `Unsupported`, and `Conflicting`; an available empty weapon, resource, or
+  confirmed-manual-condition set is an unsatisfied fact instead of missing
+  evidence.
+- `CombatSlotBudgetCalculator` accepts the authoritative observed current
+  baseline when recomputing reference inner-power contributions, universal
+  totals, effective costs, and all five category budgets.
+- Domain and Application tests cover exact-before-general evaluation,
+  readiness, breakthrough boundaries, normalized Neutral, source support,
+  backlash, active-role conflict, weapon/resource/trick/distance absence versus
+  missing evidence, coupled capacity, and coherent snapshot revision.
+- See
+  [Reference-aware exact feasibility](../../architecture/REFERENCE-AWARE-EXACT-FEASIBILITY.md)
+  and the E9-003 section of the
+  [E9-000 evidence scenario](../../scenarios/E9-000-reference-aware-complete-loadout-evidence.md).
 
 ## Slice 4: Coupled complete-loadout search
 

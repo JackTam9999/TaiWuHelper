@@ -10,7 +10,11 @@ public sealed record CompleteLoadoutFeasibilityFact
         CompleteLoadoutFeasibilityStatus status,
         SkillCategory? category = null,
         int? referenceSkillId = null,
-        IEnumerable<string>? evidenceReferences = null)
+        IEnumerable<string>? evidenceReferences = null,
+        CompleteLoadoutHardGateKind? gateKind = null,
+        CompleteLoadoutFeasibilityLimitationKind? limitationKind = null,
+        string? limitationCode = null,
+        IEnumerable<int>? affectedReferenceSkillIds = null)
     {
         Code = CompleteLoadoutText.Code(code, nameof(code));
         Status = CompleteLoadoutText.Defined(status, nameof(status));
@@ -26,6 +30,47 @@ public sealed record CompleteLoadoutFeasibilityFact
 
         Category = category;
         ReferenceSkillId = referenceSkillId;
+        if (gateKind.HasValue)
+        {
+            _ = CompleteLoadoutText.Defined(gateKind.Value, nameof(gateKind));
+        }
+
+        GateKind = gateKind;
+        LimitationKind = limitationKind.HasValue
+            ? CompleteLoadoutText.Defined(
+                limitationKind.Value,
+                nameof(limitationKind))
+            : DefaultLimitation(Status);
+        LimitationCode = limitationCode is null
+            ? LimitationKind == CompleteLoadoutFeasibilityLimitationKind.None
+                ? null
+                : Code
+            : CompleteLoadoutText.Code(
+                limitationCode,
+                nameof(limitationCode));
+        if ((LimitationKind == CompleteLoadoutFeasibilityLimitationKind.None)
+            != (LimitationCode is null))
+        {
+            throw new ArgumentException(
+                "A typed feasibility limitation requires both a kind and code.",
+                nameof(limitationCode));
+        }
+
+        var affected = (affectedReferenceSkillIds ?? [])
+            .Select(value => (int?)value)
+            .Append(referenceSkillId)
+            .Where(value => value.HasValue)
+            .Select(value => value!.Value)
+            .ToImmutableArray();
+        if (affected.Any(value => value < 0)
+            || affected.Distinct().Count() != affected.Length)
+        {
+            throw new ArgumentException(
+                "Affected reference skill identities must be unique and non-negative.",
+                nameof(affectedReferenceSkillIds));
+        }
+
+        AffectedReferenceSkillIds = [.. affected.Order()];
         EvidenceReferences = CompleteLoadoutText.Evidence(
             evidenceReferences,
             nameof(evidenceReferences));
@@ -39,6 +84,14 @@ public sealed record CompleteLoadoutFeasibilityFact
 
     public int? ReferenceSkillId { get; }
 
+    public CompleteLoadoutHardGateKind? GateKind { get; }
+
+    public CompleteLoadoutFeasibilityLimitationKind LimitationKind { get; }
+
+    public string? LimitationCode { get; }
+
+    public ImmutableArray<int> AffectedReferenceSkillIds { get; }
+
     public ImmutableArray<string> EvidenceReferences { get; }
 
     internal string StableKey => string.Join('|',
@@ -50,6 +103,13 @@ public sealed record CompleteLoadoutFeasibilityFact
         ReferenceSkillId.HasValue
             ? CompleteLoadoutText.Number(ReferenceSkillId.Value)
             : "NO_SKILL",
+        GateKind.HasValue
+            ? CompleteLoadoutText.EnumKey(GateKind.Value)
+            : "NO_GATE",
+        CompleteLoadoutText.EnumKey(LimitationKind),
+        LimitationCode ?? "NO_LIMITATION",
+        string.Join(",", AffectedReferenceSkillIds.Select(
+            CompleteLoadoutText.Number)),
         string.Join("||", EvidenceReferences));
 
     internal string IdentityKey => string.Join(':',
@@ -59,7 +119,28 @@ public sealed record CompleteLoadoutFeasibilityFact
             : "NO_CATEGORY",
         ReferenceSkillId.HasValue
             ? CompleteLoadoutText.Number(ReferenceSkillId.Value)
-            : "NO_SKILL");
+            : "NO_SKILL",
+        GateKind.HasValue
+            ? CompleteLoadoutText.EnumKey(GateKind.Value)
+            : "NO_GATE",
+        string.Join(",", AffectedReferenceSkillIds.Select(
+            CompleteLoadoutText.Number)));
+
+    private static CompleteLoadoutFeasibilityLimitationKind DefaultLimitation(
+        CompleteLoadoutFeasibilityStatus status) => status switch
+        {
+            CompleteLoadoutFeasibilityStatus.Satisfied =>
+                CompleteLoadoutFeasibilityLimitationKind.None,
+            CompleteLoadoutFeasibilityStatus.Unsatisfied =>
+                CompleteLoadoutFeasibilityLimitationKind.CurrentState,
+            CompleteLoadoutFeasibilityStatus.Unknown =>
+                CompleteLoadoutFeasibilityLimitationKind.MissingEvidence,
+            CompleteLoadoutFeasibilityStatus.Unsupported =>
+                CompleteLoadoutFeasibilityLimitationKind.UnsupportedEvidence,
+            CompleteLoadoutFeasibilityStatus.Conflicting =>
+                CompleteLoadoutFeasibilityLimitationKind.ConflictingEvidence,
+            _ => throw new ArgumentOutOfRangeException(nameof(status))
+        };
 }
 
 public sealed record CompleteLoadoutReferenceFeasibility

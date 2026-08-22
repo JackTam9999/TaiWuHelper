@@ -266,11 +266,11 @@ public sealed record CompleteLoadoutResult
 
     private void ValidateMembership()
     {
-        if (ExactFeasibility.Facts
-            .Where(item => item.ReferenceSkillId.HasValue)
-            .Any(item => Reference.Items.All(referenceItem =>
-                referenceItem.SkillId
-                    != item.ReferenceSkillId.GetValueOrDefault())))
+        var referencedSkillIds = ExactFeasibility.Facts
+            .SelectMany(item => item.AffectedReferenceSkillIds)
+            .ToHashSet();
+        if (referencedSkillIds.Any(skillId => Reference.Items.All(
+                referenceItem => referenceItem.SkillId != skillId)))
         {
             throw new ArgumentException(
                 "Exact feasibility references a skill outside the objective.",
