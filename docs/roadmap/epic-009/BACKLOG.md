@@ -367,7 +367,7 @@ state; do not duplicate gate semantics in a reference-only evaluator.
 
 ### E9-004 — Search inner power and all downstream categories coherently
 
-**Status:** Planned
+**Status:** Complete
 
 **Priority:** P0
 
@@ -382,59 +382,62 @@ reference variants before general discovery bounds.
 
 #### Acceptance criteria
 
-- [ ] The exact reference is evaluated first even when it exceeds the general
+- [x] The exact reference is evaluated first even when it exceeds the general
       option or combination limits, provided it passes the independent
       reference-size limit.
-- [ ] Deterministic single-failure and mandatory-counter reference variants are
+- [x] Deterministic single-failure and mandatory-counter reference variants are
       evaluated before broad combination search and stop at the configured
       variant limit.
-- [ ] Inner-power selection recomputes downstream capacities and universal-slot
+- [x] Inner-power selection recomputes downstream capacities and universal-slot
       availability for the same candidate.
-- [ ] The existing retention-first inner-power ordering cannot select a set
+- [x] The existing retention-first inner-power ordering cannot select a set
       independently of the complete reference and tactical objective.
-- [ ] Inner-power candidates may be compared by exact reference parity,
+- [x] Inner-power candidates may be compared by exact reference parity,
       verified contribution value, execution compatibility, and manual-change
       cost only after hard feasibility.
-- [ ] The complete candidate universe is the deterministic union of feasible
+- [x] The complete candidate universe is the deterministic union of feasible
       reference items admitted for parity, learned skills with exact
       version-matched tactical roles admitted for substitution, and any
       explicitly retained current-baseline items; the admission reason is
       returned for each item.
-- [ ] A feasible reference item without a tactical role remains eligible for
+- [x] A feasible reference item without a tactical role remains eligible for
       identity parity and verified cost or slot-contribution value but receives
       no target-threat coverage or invented combat value.
-- [ ] A tactical replacement requires a version-matched role-equivalent purpose;
+- [x] A tactical replacement requires a version-matched role-equivalent purpose;
       a contribution-only inner-power replacement requires typed contribution,
       cost, and compatibility equivalence with an explicit deviation reason.
-- [ ] Current-baseline-only items cannot displace mandatory tactical coverage
+- [x] Current-baseline-only items cannot displace mandatory tactical coverage
       merely because they reduce the manual-change count.
-- [ ] Candidate discovery still reports rejected and unsupported learned skills
+- [x] Candidate discovery still reports rejected and unsupported learned skills
       outside that union with typed reasons.
-- [ ] Active defense and agility choices remain coupled to their execution
+- [x] Active defense and agility choices remain coupled to their execution
       roles rather than being treated as simultaneous passive totals.
-- [ ] Pruning removes only documented irrelevant or dominated options and
+- [x] Pruning removes only documented irrelevant or dominated options and
       records per-rule counts and identities.
-- [ ] Reference-item, deterministic-variant, option, combination, elapsed,
+- [x] Reference-item, deterministic-variant, option, combination, elapsed,
       result, and cancellation bounds are stable, configurable, enforced, and
       returned.
-- [ ] One total elapsed budget and cancellation token cover reference
+- [x] One total elapsed budget and cancellation token cover reference
       validation, exact evaluation, mandatory variants, discovery, pruning,
       general search, and selection; being outside combination truncation never
       means being outside resource bounds.
-- [ ] Complete-search status is false when any relevant bound truncates the
+- [x] Complete-search status is false when any relevant bound truncates the
       closest-candidate claim.
-- [ ] Stable input produces stable candidates and ordering regardless of
+- [x] Stable input produces stable candidates and ordering regardless of
       dictionary, locale, filesystem, or thread scheduling order.
-- [ ] Unit tests cover exact-reference admission, reference-only skills,
+- [x] Unit tests cover exact-reference admission, reference-only skills,
       role-equivalent and contribution-equivalent replacements, multiple
       simultaneous reference failures, inner-power coupling, downstream budget
       recomputation, pruning, all bound types, cancellation during pre-search
       and general search, and deterministic order.
 
-#### Planned evidence
+#### Evidence
 
-- `docs/architecture/REFERENCE-AWARE-COMPLETE-LOADOUT-SEARCH.md`.
-- Focused search, performance, cancellation, and determinism tests.
+- [Reference-aware complete-loadout search](../../architecture/REFERENCE-AWARE-COMPLETE-LOADOUT-SEARCH.md).
+- The E9-004 section of the
+  [E9-000 evidence scenario](../../scenarios/E9-000-reference-aware-complete-loadout-evidence.md).
+- Focused search, bound, cancellation, pruning, coupling, and determinism
+  tests.
 
 ## Slice 5: Selection and explanation
 

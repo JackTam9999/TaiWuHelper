@@ -461,6 +461,314 @@ public sealed class CompleteLoadoutExactReferenceEvaluatorTests
         Assert.Equal([134, 150], conflict.AffectedReferenceSkillIds);
     }
 
+    [Fact]
+    public void Complete_search_evaluates_exact_reference_before_general_bounds()
+    {
+        var fixture = Fixture();
+
+        var result = Search(
+            fixture,
+            new CompleteLoadoutSearchBounds(
+                maximumOptions: 1,
+                maximumExploredCombinations: 1,
+                maximumResults: 10));
+
+        Assert.NotNull(result.ExactEvaluation);
+        Assert.NotNull(result.Discovery);
+        var exact = Assert.Single(result.Candidates);
+        Assert.Equal(CompleteLoadoutSearchPhase.ExactReference, exact.Phase);
+        Assert.Contains(
+            CompleteLoadoutSearchTerminationKind.OptionLimit,
+            result.Coverage.Terminations);
+        Assert.Contains(
+            CompleteLoadoutSearchTerminationKind.CombinationLimit,
+            result.Coverage.Terminations);
+        Assert.False(result.SearchCompleteness.IsExhaustive);
+    }
+
+    [Fact]
+    public void Single_reference_failure_is_repaired_before_general_search()
+    {
+        var fixture = Fixture(
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [101] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            });
+
+        var result = Search(fixture);
+
+        Assert.NotEqual(
+            CompleteLoadoutFeasibilityStatus.Satisfied,
+            result.ExactEvaluation!.Feasibility.OverallStatus);
+        Assert.Contains(result.Candidates, candidate =>
+            candidate.Phase
+                == CompleteLoadoutSearchPhase.DeterministicVariant
+            && candidate.Loadout.Skills.Any(skill =>
+                skill.SkillId == 101
+                && skill.Direction == PracticeDirection.Direct));
+        Assert.True(result.Coverage.EvaluatedDeterministicVariantCount > 0);
+    }
+
+    [Fact]
+    public void Multiple_reference_failures_are_repaired_by_general_search()
+    {
+        var fixture = Fixture(
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [101] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse),
+                [102] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            });
+
+        var result = Search(fixture);
+
+        Assert.DoesNotContain(result.Candidates, candidate =>
+            candidate.Phase
+                == CompleteLoadoutSearchPhase.DeterministicVariant);
+        Assert.Contains(result.Candidates, candidate =>
+            candidate.Phase == CompleteLoadoutSearchPhase.GeneralSearch
+            && candidate.Loadout.Skills.Count(skill =>
+                skill.Direction == PracticeDirection.Direct) == 5);
+    }
+
+    [Fact]
+    public void Contribution_equivalent_inner_power_recomputes_same_candidate()
+    {
+        var contribution = new SkillSlotContribution(2, 1, 0, 0, 1);
+        var skills = DefaultSkills().Append(
+            Skill(
+                105,
+                SkillCategory.Neigong,
+                contribution: contribution)).ToArray();
+        skills[0] = Skill(
+            100,
+            SkillCategory.Neigong,
+            contribution: contribution);
+        var fixture = Fixture(
+            skills,
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [100] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            },
+            equippedSkillIds: [100, 101, 102, 103, 104],
+            universal: new GenericSlotAllocation(1, 0, 0, 0, 0));
+
+        var result = Search(fixture);
+
+        var admission = Assert.Single(
+            result.CandidateAdmissions,
+            item => item.SkillId == 105);
+        Assert.Contains(
+            CompleteLoadoutCandidateAdmissionKind
+                .ContributionEquivalentInnerPower,
+            admission.Kinds);
+        var replacement = Assert.Single(result.Candidates, candidate =>
+            candidate.Loadout.Skills.Any(skill => skill.SkillId == 105));
+        Assert.DoesNotContain(
+            replacement.Loadout.Skills,
+            skill => skill.SkillId == 100);
+        Assert.Equal(
+            replacement.Loadout.Skills
+                .Where(skill => skill.Category == SkillCategory.Attack)
+                .Sum(skill => skill.EffectiveCost),
+            replacement.Loadout.DerivedBudgets[SkillCategory.Attack]
+                .Used.Value);
+        Assert.Equal(1, replacement.Loadout.UniversalAllocation.TotalSlots);
+    }
+
+    [Fact]
+    public void Tactical_replacement_requires_same_version_matched_purpose()
+    {
+        var skills = DefaultSkills().ToList();
+        skills[1] = Skill(
+            686,
+            SkillCategory.Attack,
+            PracticeDirection.Reverse,
+            reverseEffectId: 1422);
+        skills.Add(Skill(
+            602,
+            SkillCategory.Attack,
+            PracticeDirection.Reverse,
+            reverseEffectId: 1062));
+        var fixture = Fixture(
+            skills,
+            observation: CurrentObservation(
+                weapons: [6, 9],
+                resources: SufficientResources(),
+                manualConditions:
+                [
+                    "USABLE_WHISK_TRICKS",
+                    "USABLE_BLADE_TRICKS"
+                ]),
+            ruleSet: VerifiedTacticalCombatRuleSets.CurrentLaterMagicSound,
+            roleSkillId: 686);
+
+        var result = Search(fixture);
+
+        var admission = Assert.Single(
+            result.CandidateAdmissions,
+            item => item.SkillId == 602
+                && item.Direction == PracticeDirection.Reverse);
+        Assert.Contains(
+            CompleteLoadoutCandidateAdmissionKind.TacticalRoleSubstitution,
+            admission.Kinds);
+        Assert.Contains(result.Candidates, candidate =>
+            candidate.Phase
+                == CompleteLoadoutSearchPhase.DeterministicVariant
+            && candidate.Loadout.Skills.Any(skill => skill.SkillId == 602)
+            && candidate.Loadout.Skills.All(skill => skill.SkillId != 686));
+    }
+
+    [Fact]
+    public void General_pruning_records_dominated_retained_identity()
+    {
+        var skills = DefaultSkills()
+            .Append(Skill(105, SkillCategory.Assistance))
+            .Append(Skill(106, SkillCategory.Assistance));
+        var fixture = Fixture(skills);
+
+        var result = Search(fixture);
+
+        var pruning = Assert.Single(
+            result.Pruning,
+            item => item.SkillId == 106);
+        Assert.Equal(
+            CompleteLoadoutPruningRuleKind.DominatedRoleAndContribution,
+            pruning.Rule);
+        Assert.Equal(105, pruning.DominatorSkillId);
+        var count = Assert.Single(result.PruningCounts);
+        Assert.Equal(pruning.Rule, count.Rule);
+        Assert.Equal(1, count.Count);
+        Assert.DoesNotContain(
+            result.Candidates,
+            candidate => candidate.Phase
+                    == CompleteLoadoutSearchPhase.GeneralSearch
+                && candidate.Loadout.Skills.Any(skill =>
+                    skill.SkillId == 106));
+    }
+
+    [Fact]
+    public void Complete_search_returns_variant_limit_and_stable_order()
+    {
+        var fixture = Fixture(
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [101] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse),
+                [102] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            });
+        var bounds = new CompleteLoadoutSearchBounds(
+            maximumDeterministicVariants: 1);
+
+        var first = Search(fixture, bounds);
+        var second = Search(fixture, bounds);
+
+        Assert.Contains(
+            CompleteLoadoutSearchTerminationKind.DeterministicVariantLimit,
+            first.Coverage.Terminations);
+        Assert.Equal(1, first.Coverage.GeneratedDeterministicVariantCount);
+        Assert.Equal(
+            first.Candidates.Select(candidate => candidate.Fingerprint),
+            second.Candidates.Select(candidate => candidate.Fingerprint));
+        Assert.Equal(first.Fingerprint, second.Fingerprint);
+    }
+
+    [Fact]
+    public void Active_agility_choice_remains_coupled_to_selected_role()
+    {
+        var fixture = ActiveAgilityFixture(
+            new TacticalExecutionObservation(
+                "ACTIVE_AGILITY_SELECTION",
+                confirmsNewerThanSave: true,
+                activeAgilitySkillId: 134));
+
+        var result = Search(fixture);
+
+        var exact = Assert.Single(
+            result.Candidates,
+            candidate => candidate.Phase
+                == CompleteLoadoutSearchPhase.ExactReference);
+        Assert.Equal(
+            CompleteLoadoutActiveRoleChoiceState.Selected,
+            exact.Loadout.ActiveAgility.State);
+        Assert.Equal(134, exact.Loadout.ActiveAgility.SkillId);
+        Assert.Contains(
+            exact.Loadout.Skills.Single(skill => skill.SkillId == 134)
+                .RoleAssignments,
+            assignment => assignment.UseKind
+                == TacticalRoleUseKind.ActiveAgility);
+    }
+
+    [Fact]
+    public void Complete_search_returns_reference_and_cancellation_bounds()
+    {
+        var fixture = Fixture();
+        var referenceBound = Search(
+            fixture,
+            new CompleteLoadoutSearchBounds(maximumReferenceItems: 4));
+        var cancelled = SearchCancelled(fixture);
+
+        Assert.Null(referenceBound.ExactEvaluation);
+        Assert.Contains(
+            CompleteLoadoutSearchTerminationKind.ReferenceItemLimit,
+            referenceBound.Coverage.Terminations);
+        Assert.Equal(
+            CompleteLoadoutSearchCompletenessState.Cancelled,
+            cancelled.SearchCompleteness.State);
+        Assert.Contains(
+            CompleteLoadoutSearchTerminationKind.Cancelled,
+            cancelled.Coverage.Terminations);
+    }
+
+    [Fact]
+    public void Complete_search_returns_elapsed_and_result_bounds()
+    {
+        var fixture = Fixture();
+        var elapsed = Search(
+            fixture,
+            new CompleteLoadoutSearchBounds(
+                maximumElapsed: TimeSpan.FromMilliseconds(1)),
+            new AdvancingTimeProvider(TimeSpan.FromSeconds(1)));
+        var result = Search(
+            fixture,
+            new CompleteLoadoutSearchBounds(maximumResults: 1));
+
+        Assert.Contains(
+            CompleteLoadoutSearchTerminationKind.ElapsedLimit,
+            elapsed.Coverage.Terminations);
+        Assert.Null(elapsed.ExactEvaluation);
+        Assert.Contains(
+            CompleteLoadoutSearchTerminationKind.ResultLimit,
+            result.Coverage.Terminations);
+        Assert.Single(result.Candidates);
+    }
+
+    [Fact]
+    public void Complete_search_returns_cancellation_during_general_search()
+    {
+        var fixture = Fixture();
+        using var source = new CancellationTokenSource();
+        var result = SearchCancellingDuringGeneral(fixture, source);
+
+        Assert.NotNull(result.ExactEvaluation);
+        Assert.NotNull(result.Discovery);
+        Assert.Equal(
+            CompleteLoadoutSearchCompletenessState.Cancelled,
+            result.SearchCompleteness.State);
+        Assert.Contains(
+            CompleteLoadoutSearchTerminationKind.Cancelled,
+            result.Coverage.Terminations);
+        Assert.True(result.Coverage.ExploredCombinationCount > 0);
+    }
+
     private static void AssertExecutionRequirementStatus(
         FixtureData fixture,
         CompleteLoadoutFeasibilityStatus expected,
@@ -547,6 +855,54 @@ public sealed class CompleteLoadoutExactReferenceEvaluatorTests
             fixture.Context,
             fixture.Resolution,
             TestContext.Current.CancellationToken);
+
+    private static CompleteLoadoutSearchResult Search(
+        FixtureData fixture,
+        CompleteLoadoutSearchBounds? bounds = null,
+        TimeProvider? timeProvider = null)
+    {
+        return CompleteLoadoutSearch.Search(
+            new CompleteLoadoutSearchRequest(
+                fixture.Reference,
+                fixture.Player,
+                fixture.Context,
+                fixture.Resolution,
+                bounds: bounds),
+            timeProvider,
+            TestContext.Current.CancellationToken);
+    }
+
+    private static CompleteLoadoutSearchResult SearchCancelled(
+        FixtureData fixture)
+    {
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+#pragma warning disable xUnit1051
+        return CompleteLoadoutSearch.Search(
+            new CompleteLoadoutSearchRequest(
+                fixture.Reference,
+                fixture.Player,
+                fixture.Context,
+                fixture.Resolution),
+            cancellationToken: source.Token);
+#pragma warning restore xUnit1051
+    }
+
+    private static CompleteLoadoutSearchResult SearchCancellingDuringGeneral(
+        FixtureData fixture,
+        CancellationTokenSource source)
+    {
+#pragma warning disable xUnit1051
+        return CompleteLoadoutSearch.Search(
+            new CompleteLoadoutSearchRequest(
+                fixture.Reference,
+                fixture.Player,
+                fixture.Context,
+                fixture.Resolution),
+            new CancellingTimeProvider(source, cancelOnCall: 27),
+            source.Token);
+#pragma warning restore xUnit1051
+    }
 
     private static FixtureData Fixture(
         IEnumerable<CombatSkillSnapshot>? skills = null,
@@ -815,4 +1171,38 @@ public sealed class CompleteLoadoutExactReferenceEvaluatorTests
         TacticalCombatRuleResolution Resolution,
         TacticalExecutionContext Context,
         CompleteLoadoutReference Reference);
+
+    private sealed class AdvancingTimeProvider(TimeSpan step) : TimeProvider
+    {
+        private long _timestamp;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp()
+        {
+            var current = _timestamp;
+            _timestamp += step.Ticks;
+            return current;
+        }
+    }
+
+    private sealed class CancellingTimeProvider(
+        CancellationTokenSource source,
+        int cancelOnCall) : TimeProvider
+    {
+        private int _calls;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp()
+        {
+            _calls++;
+            if (_calls == cancelOnCall)
+            {
+                source.Cancel();
+            }
+
+            return 0;
+        }
+    }
 }

@@ -139,3 +139,36 @@ public enum CompleteLoadoutActiveRoleChoiceState
     None,
     Selected
 }
+
+public enum CompleteLoadoutCandidateAdmissionKind
+{
+    ExactReferenceParity,
+    ReferenceDirectionVariant,
+    TacticalRoleSubstitution,
+    ContributionEquivalentInnerPower,
+    CurrentBaselineRetention
+}
+
+public enum CompleteLoadoutSearchPhase
+{
+    ExactReference,
+    DeterministicVariant,
+    GeneralSearch
+}
+
+public enum CompleteLoadoutPruningRuleKind
+{
+    DuplicateIdentity,
+    DominatedRoleAndContribution
+}
+
+public enum CompleteLoadoutSearchTerminationKind
+{
+    ReferenceItemLimit,
+    DeterministicVariantLimit,
+    OptionLimit,
+    CombinationLimit,
+    ElapsedLimit,
+    ResultLimit,
+    Cancelled
+}

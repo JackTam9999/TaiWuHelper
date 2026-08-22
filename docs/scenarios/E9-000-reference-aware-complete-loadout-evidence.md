@@ -253,6 +253,40 @@ power contributions, verified mastery, and exact legendary assignments. A
 missing or conflicting baseline remains unresolved; it is not replaced by an
 arithmetic guess.
 
+## E9-004 coupled-search evidence
+
+The implemented complete search keeps the reference-first decision boundary
+from E9-003 and adds two later phases. Deterministic single-item direction,
+same-purpose tactical, and contribution-equivalent inner-power repairs run
+before the bounded general powerset. Two simultaneous reference failures are
+not misreported as a single repair: they remain visible in exact feasibility
+and are combined only by general search.
+
+Every candidate carries its admission evidence. Reference-only identities do
+not receive a tactical role. A role replacement is admitted only when the
+exact current rule resolution exposes the same typed purpose. An inner-power
+replacement without a role requires exact typed contribution and cost
+equality; the candidate then recomputes universal total and all downstream
+budgets before it can be retained.
+
+The test fixture proves the following boundaries:
+
+| Search scenario | Result |
+|---|---|
+| Exact five-category reference with general option and combination limits of one | Exact candidate is retained first; both later truncations are reported |
+| One unavailable requested direction | Deterministic variant repairs it before general search |
+| Two unavailable requested directions | No single variant is retained; one coupled general candidate repairs both |
+| Equal-cost inner power with identical typed contribution | Replacement is admitted without invented tactical value and downstream usage is recomputed |
+| Current roles `686` and `602` under the same version-matched recovery purpose | `602` may replace reference role `686`; unrelated purposes cannot satisfy the mandatory role |
+| Two retained assistance identities equal in role, contribution, and cost | Canonical dominance retains one and reports the removed identity, rule, dominator, and per-rule count |
+| Active agility role `134` | Selected loadout names `134` as the one active agility choice; the role is not summed passively |
+| Reference, variant, option, combination, elapsed, result, or cancellation limit | Coverage reports the exact terminator and completeness is false |
+
+Discovery runs inside the same clock and cancellation token when it is not
+already supplied as a coherent snapshot. Repeated stable input produces the
+same candidate fingerprints, phase order, pruning evidence, coverage
+fingerprint, and result fingerprint.
+
 ## Source precedence and conflict rules
 
 1. A clear current-screen observation controls displayed current values.
