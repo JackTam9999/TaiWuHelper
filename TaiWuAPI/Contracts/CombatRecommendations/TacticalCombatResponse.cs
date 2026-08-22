@@ -1,4 +1,5 @@
 using TaiWu.Application.TacticalCombat;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.CombatEffects;
 using TaiWu.Domain.CombatRecommendations;
 using TaiWu.Domain.CombatSnapshots;
@@ -19,7 +20,9 @@ public sealed record TacticalCombatResponse(
     TacticalScoringResponse? Scoring,
     TacticalSelectedLoadoutResponse? SelectedLoadout,
     TacticalPlanResponse? Plan,
-    TacticalDiagnosticsResponse Diagnostics);
+    TacticalDiagnosticsResponse Diagnostics,
+    CompleteLoadoutResponse? CompleteLoadout = null,
+    TacticalLegacyDiagnosticResponse? LegacyDiagnostic = null);
 
 public sealed record TacticalRecommendationIdentityResponse(
     string SnapshotFingerprint,
@@ -31,7 +34,158 @@ public sealed record TacticalRecommendationIdentityResponse(
     string PolicyFingerprint,
     string? SelectedLoadoutFingerprint,
     string? PlanFingerprint,
-    string SemanticFingerprint);
+    string SemanticFingerprint,
+    string? ReferenceFingerprint = null,
+    string? CompleteSearchFingerprint = null,
+    string? CompleteResultFingerprint = null);
+
+public sealed record CompleteLoadoutResponse(
+    string Fingerprint,
+    CompleteLoadoutSelectionMode SelectionMode,
+    CompleteLoadoutExecutionReadinessState ExecutionReadiness,
+    bool IsClosestFoundWithinBounds,
+    CompleteLoadoutReferenceResponse Reference,
+    CompleteLoadoutFeasibilityResponse ExactFeasibility,
+    CompleteSelectedLoadoutResponse? SelectedLoadout,
+    IReadOnlyList<CompleteLoadoutDeviationResponse> Deviations,
+    IReadOnlyList<CompleteLoadoutManualStepResponse> ManualPreparation,
+    CompleteLoadoutSearchCompletenessResponse SearchCompleteness,
+    CompleteLoadoutSearchCoverageResponse SearchCoverage);
+
+public sealed record CompleteLoadoutReferenceResponse(
+    CompleteLoadoutReferenceSourceKind SourceKind,
+    string ReferenceId,
+    string SourceVersion,
+    string Fingerprint,
+    CompleteLoadoutPreparationHorizon PreparationHorizon,
+    IReadOnlyList<CompleteLoadoutReferenceItemResponse> Items,
+    IReadOnlyList<CompleteLoadoutBudgetResponse> CategoryBudgets,
+    CompleteLoadoutUniversalResponse? UniversalAllocation);
+
+public sealed record CompleteLoadoutReferenceItemResponse(
+    int SkillId,
+    SkillCategory Category,
+    CompleteLoadoutDirectionRequirementState DirectionState,
+    PracticeDirection? Direction,
+    CompleteLoadoutEffectiveCostState EffectiveCostState,
+    int? EffectiveCost,
+    IReadOnlyList<CompleteLoadoutRoleIntentResponse> RoleIntents);
+
+public sealed record CompleteLoadoutRoleIntentResponse(
+    CompleteLoadoutRoleIntentKind Kind,
+    string Code,
+    SkillCategory? ContributionCategory,
+    string? TacticalRole);
+
+public sealed record CompleteLoadoutFeasibilityResponse(
+    CompleteLoadoutFeasibilityStatus OverallStatus,
+    string Fingerprint,
+    IReadOnlyList<CompleteLoadoutFeasibilityFactResponse> Facts);
+
+public sealed record CompleteLoadoutFeasibilityFactResponse(
+    string Code,
+    CompleteLoadoutFeasibilityStatus Status,
+    SkillCategory? Category,
+    int? ReferenceSkillId,
+    CompleteLoadoutHardGateKind? GateKind,
+    CompleteLoadoutFeasibilityLimitationKind LimitationKind,
+    string? LimitationCode,
+    IReadOnlyList<int> AffectedReferenceSkillIds,
+    IReadOnlyList<string> EvidenceReferences);
+
+public sealed record CompleteSelectedLoadoutResponse(
+    string Fingerprint,
+    IReadOnlyList<CompleteLoadoutCategoryResponse> Categories,
+    CompleteLoadoutUniversalResponse UniversalAllocation,
+    int? ActiveDefenseSkillId,
+    int? ActiveAgilitySkillId,
+    IReadOnlyList<CompleteLoadoutRoleCoverageResponse> TacticalCoverage);
+
+public sealed record CompleteLoadoutCategoryResponse(
+    SkillCategory Category,
+    CompleteLoadoutBudgetResponse Budget,
+    IReadOnlyList<CompleteLoadoutSkillResponse> Skills);
+
+public sealed record CompleteLoadoutSkillResponse(
+    int SkillId,
+    SkillCategory Category,
+    PracticeDirection Direction,
+    int EffectiveCost,
+    IReadOnlyList<CompleteLoadoutRoleAssignmentResponse> Roles);
+
+public sealed record CompleteLoadoutRoleAssignmentResponse(
+    string Role,
+    TacticalRoleUseKind UseKind);
+
+public sealed record CompleteLoadoutRoleCoverageResponse(
+    string Role,
+    CompleteLoadoutFeasibilityStatus Status,
+    IReadOnlyList<int> ContributingSkillIds,
+    IReadOnlyList<string> EvidenceReferences);
+
+public sealed record CompleteLoadoutBudgetResponse(
+    SkillCategory Category,
+    int? Used,
+    int? Capacity,
+    int? Remaining);
+
+public sealed record CompleteLoadoutUniversalResponse(
+    int TotalSlots,
+    int Attack,
+    int Agility,
+    int Defense,
+    int Assistance,
+    int Unallocated);
+
+public sealed record CompleteLoadoutDeviationResponse(
+    CompleteLoadoutDeviationKind Kind,
+    string ReasonCode,
+    SkillCategory? Category,
+    int? ReferenceSkillId,
+    PracticeDirection? ReferenceDirection,
+    int? SelectedSkillId,
+    PracticeDirection? SelectedDirection,
+    CompleteLoadoutBudgetResponse? ExpectedBudget,
+    CompleteLoadoutBudgetResponse? SelectedBudget,
+    CompleteLoadoutUniversalResponse? ExpectedUniversal,
+    CompleteLoadoutUniversalResponse? SelectedUniversal,
+    CompleteLoadoutFeasibilityStatus? UnresolvedStatus,
+    IReadOnlyList<string> EvidenceReferences);
+
+public sealed record CompleteLoadoutManualStepResponse(
+    string Code,
+    int? SkillId,
+    PracticeDirection? RequiredDirection,
+    IReadOnlyList<string> EvidenceReferences);
+
+public sealed record CompleteLoadoutSearchCompletenessResponse(
+    CompleteLoadoutSearchCompletenessState State,
+    string? ReasonCode,
+    bool IsExhaustive);
+
+public sealed record CompleteLoadoutSearchCoverageResponse(
+    int MaximumReferenceItems,
+    int MaximumDeterministicVariants,
+    int MaximumOptions,
+    int MaximumExploredCombinations,
+    int MaximumElapsedMilliseconds,
+    int MaximumResults,
+    int ReferenceItemCount,
+    bool ExactReferenceEvaluated,
+    bool CandidateDiscoveryCompleted,
+    int GeneratedDeterministicVariantCount,
+    int EvaluatedDeterministicVariantCount,
+    int CandidateUniverseCount,
+    int SearchedOptionCount,
+    int ExploredCombinationCount,
+    int FeasibleCandidateCount,
+    int RetainedCandidateCount,
+    IReadOnlyList<CompleteLoadoutSearchTerminationKind> Terminations,
+    int ElapsedMilliseconds);
+
+public sealed record TacticalLegacyDiagnosticResponse(
+    bool IsMigrationDiagnostic,
+    string? ComparisonReference);
 
 public sealed record TacticalSnapshotSummaryResponse(
     DateTimeOffset CapturedAtUtc,
@@ -428,4 +582,7 @@ public sealed record TacticalRecommendationWorkCountsResponse(
     int CandidateDiscoveries,
     int Searches,
     int Scores,
-    int PlanCompilations);
+    int PlanCompilations,
+    int ReferenceResolutions = 0,
+    int CompleteSearches = 0,
+    int CompleteSelections = 0);

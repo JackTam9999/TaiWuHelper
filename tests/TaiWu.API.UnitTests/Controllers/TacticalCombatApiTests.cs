@@ -6,6 +6,7 @@ using NSubstitute;
 using TaiWu.Application.CombatRecommendations;
 using TaiWu.Application.CombatSnapshots;
 using TaiWu.Application.TacticalCombat;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.CombatRecommendations;
 using TaiWu.Domain.CombatSnapshots;
 using TaiWu.Domain.TacticalCombat;
@@ -240,6 +241,61 @@ public sealed class TacticalCombatApiTests
                 cancellation.Token));
     }
 
+    [Fact]
+    public async Task Complete_reference_uses_snapshot_version_and_maps_typed_result()
+    {
+        var currentVersion = VerifiedTacticalCombatRuleSets
+            .CurrentLaterMagicSound.SupportedGameDataVersions.Single();
+        var action = await Fixture(currentVersion).Controller.Recommend(
+            Request(
+                observations: [],
+                completeReferenceId: "ANTI_MAGIC_SOUND_COMPLETE_V1"),
+            TestContext.Current.CancellationToken);
+
+        var tactical = PartialResponse(action).TacticalPlanning!;
+        var complete = Assert.IsType<CompleteLoadoutResponse>(
+            tactical.CompleteLoadout);
+        Assert.Equal(currentVersion, tactical.TargetChain!.GameDataVersion);
+        Assert.Equal(currentVersion, complete.Reference.SourceVersion);
+        Assert.Equal(
+            CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout,
+            complete.SelectionMode);
+        Assert.Equal(5, complete.Reference.CategoryBudgets.Count);
+        Assert.Null(complete.SelectedLoadout);
+        Assert.True(tactical.LegacyDiagnostic!.IsMigrationDiagnostic);
+        Assert.Equal(1, tactical.Diagnostics.WorkCounts.SnapshotReads);
+        Assert.Equal(1, tactical.Diagnostics.WorkCounts.ReferenceResolutions);
+        Assert.Equal(1, tactical.Diagnostics.WorkCounts.CompleteSearches);
+        Assert.Equal(1, tactical.Diagnostics.WorkCounts.CompleteSelections);
+        Assert.Equal(
+            complete.Fingerprint,
+            tactical.Identity!.CompleteResultFingerprint);
+    }
+
+    [Fact]
+    public async Task Complete_reference_retains_unsupported_version_compatibility()
+    {
+        var action = await Fixture("UNSUPPORTED-GAME-DATA")
+            .Controller.Recommend(
+                Request(
+                    ConfirmedObservations(),
+                    completeReferenceId:
+                        "ANTI_MAGIC_SOUND_COMPLETE_V1"),
+                TestContext.Current.CancellationToken);
+
+        var tactical = Response(action).TacticalPlanning!;
+        Assert.Equal(
+            TacticalCombatRecommendationStatus.UnsupportedChain,
+            tactical.Status);
+        Assert.Equal(
+            TacticalRuleSetResolutionStatus.UnsupportedGameDataVersion,
+            tactical.TargetChain!.Status);
+        Assert.Null(tactical.CompleteLoadout);
+        Assert.False(tactical.LegacyDiagnostic!.IsMigrationDiagnostic);
+        Assert.Equal(1, tactical.Diagnostics.WorkCounts.SnapshotReads);
+        Assert.Equal(0, tactical.Diagnostics.WorkCounts.ReferenceResolutions);
+    }
+
     private static ApiFixture Fixture(
         string gameDataVersion = VerifiedTacticalCombatRuleSets
             .HistoricalGameDataVersion,
@@ -270,7 +326,8 @@ public sealed class TacticalCombatApiTests
 
     private static CombatRecommendationApiRequest Request(
         IReadOnlyList<TacticalRuleObservationApiRequest> observations,
-        TacticalSearchBoundsApiRequest? bounds = null) => new()
+        TacticalSearchBoundsApiRequest? bounds = null,
+        string? completeReferenceId = null) => new()
         {
             TargetCharacterId = 2,
             Objective = RecommendationPolicy.Balanced,
@@ -283,7 +340,17 @@ public sealed class TacticalCombatApiTests
                     MaximumExploredCombinations = 100,
                     MaximumElapsedMilliseconds = 30_000,
                     MaximumResults = 100
-                }
+                },
+                CompleteReferenceId = completeReferenceId,
+                CompleteBounds = completeReferenceId is null
+                    ? null
+                    : new CompleteLoadoutSearchBoundsApiRequest
+                    {
+                        MaximumOptions = 8,
+                        MaximumExploredCombinations = 100,
+                        MaximumElapsedMilliseconds = 30_000,
+                        MaximumResults = 100
+                    }
             }
         };
 

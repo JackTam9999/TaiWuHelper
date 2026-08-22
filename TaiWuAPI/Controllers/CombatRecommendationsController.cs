@@ -69,10 +69,17 @@ public sealed class CombatRecommendationsController(
                     request.Language);
                 var tacticalResult = await RequiredTacticalWorkflow()
                     .ExecuteAsync(tacticalRequest, cancellationToken);
-                if (TacticalFailure(tacticalResult.Status))
+                if (TacticalFailure(tacticalResult.Status)
+                    && !(tacticalResult.Status
+                            == TacticalCombatRecommendationStatus.Cancelled
+                        && tacticalResult.CompleteSelection is not null))
                 {
                     return TacticalProblem(
-                        tacticalResult.ReasonIdentity,
+                        tacticalResult.Status
+                            == TacticalCombatRecommendationStatus
+                                .EvidenceFailure
+                            ? "INVALID_TACTICAL_REQUEST"
+                            : tacticalResult.ReasonIdentity,
                         TacticalFailureStatus(tacticalResult.Status));
                 }
 
@@ -82,6 +89,11 @@ public sealed class CombatRecommendationsController(
                 return tacticalResult.Status is
                         TacticalCombatRecommendationStatus.PartialEvidence
                         or TacticalCombatRecommendationStatus.SearchTruncated
+                        or TacticalCombatRecommendationStatus
+                            .CompleteSearchTruncated
+                        or TacticalCombatRecommendationStatus
+                            .NoFeasibleCompleteLoadout
+                        or TacticalCombatRecommendationStatus.Cancelled
                     ? StatusCode(StatusCodes.Status206PartialContent, response)
                     : Ok(response);
             }
@@ -208,15 +220,28 @@ public sealed class CombatRecommendationsController(
         or TacticalCombatRecommendationStatus.SearchFailure
         or TacticalCombatRecommendationStatus.ScoringFailure
         or TacticalCombatRecommendationStatus.PlanningFailure
-        or TacticalCombatRecommendationStatus.UnexpectedFailure;
+        or TacticalCombatRecommendationStatus.UnexpectedFailure
+        or TacticalCombatRecommendationStatus.Cancelled
+        or TacticalCombatRecommendationStatus.UnsupportedVersion
+        or TacticalCombatRecommendationStatus.InvalidReference
+        or TacticalCombatRecommendationStatus.SourceChangedDuringRead;
 
     private static int TacticalFailureStatus(
-        TacticalCombatRecommendationStatus status) => status is
-        TacticalCombatRecommendationStatus.SourceFailure
-        or TacticalCombatRecommendationStatus.EvidenceFailure
-        or TacticalCombatRecommendationStatus.ContextFailure
-            ? StatusCodes.Status400BadRequest
-            : StatusCodes.Status500InternalServerError;
+        TacticalCombatRecommendationStatus status) => status switch
+        {
+            TacticalCombatRecommendationStatus.Cancelled =>
+                StatusCodes.Status408RequestTimeout,
+            TacticalCombatRecommendationStatus.SourceChangedDuringRead =>
+                StatusCodes.Status409Conflict,
+            TacticalCombatRecommendationStatus.UnsupportedVersion =>
+                StatusCodes.Status422UnprocessableEntity,
+            TacticalCombatRecommendationStatus.SourceFailure
+                or TacticalCombatRecommendationStatus.EvidenceFailure
+                or TacticalCombatRecommendationStatus.ContextFailure
+                or TacticalCombatRecommendationStatus.InvalidReference =>
+                StatusCodes.Status400BadRequest,
+            _ => StatusCodes.Status500InternalServerError
+        };
 
     private ActionResult<CombatRecommendationResponse>
         TargetObservationProblem(

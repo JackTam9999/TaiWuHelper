@@ -17,9 +17,52 @@ internal static class TacticalExecutionContextProjection
         var gameDataVersion = snapshot.Metadata.GameDataVersion.IsAvailable
             ? snapshot.Metadata.GameDataVersion.Value
             : TacticalContextGameDataVersions.Unavailable;
+        if (request.UsesSnapshotVersionRegistry
+            && VerifiedTacticalCombatRuleSets.FindExact(gameDataVersion)
+                is { } registeredRules)
+        {
+            var knownEvidence = registeredRules.Transitions
+                .SelectMany(item => item.EvidenceRequirements)
+                .Concat(registeredRules.Roles.SelectMany(item =>
+                    item.EvidenceRequirements))
+                .Select(item => (item.Identity.Code, item.Scope, item.Source))
+                .ToHashSet();
+            if (request.Evidence.Any(item => !knownEvidence.Contains((
+                    item.Identity.Code,
+                    item.Scope,
+                    item.Source))))
+            {
+                throw new ArgumentException(
+                    "Every tactical observation must match the snapshot-version rule registry.",
+                    nameof(request));
+            }
+
+            var ruleVersion =
+                $"TACTICAL_COMBAT_RULES@{registeredRules.SemanticVersion}";
+            var boundEvidence = request.Evidence.Select(item =>
+                new TacticalRuleEvidenceObservation(
+                    item.Identity,
+                    item.Scope,
+                    item.Source,
+                    item.Disposition,
+                    new TacticalEvidenceReference(
+                        item.Source,
+                        item.Evidence.EvidenceIdentity,
+                        gameDataVersion,
+                        ruleVersion,
+                        item.Evidence.ScopeIdentity)));
+            return registeredRules.Resolve(
+                gameDataVersion,
+                registeredRules.SupportedTargetGoalCodes,
+                boundEvidence);
+        }
+
         return VerifiedTacticalCombatRuleSets.ResolveExact(
             gameDataVersion,
-            request.TargetGoalCodes,
+            request.UsesSnapshotVersionRegistry
+                ? VerifiedTacticalCombatRuleSets.HistoricalMagicSound
+                    .SupportedTargetGoalCodes
+                : request.TargetGoalCodes,
             request.Evidence);
     }
 

@@ -1,6 +1,7 @@
 using NSubstitute;
 using TaiWu.Application.CombatSnapshots;
 using TaiWu.Application.TacticalCombat;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.CombatRecommendations;
 using TaiWu.Domain.CombatSnapshots;
 using TaiWu.Domain.LoadoutComparisons;
@@ -476,6 +477,173 @@ public sealed class RecommendTacticalCombatTests
     }
 
     [Fact]
+    public async Task Execute_returns_one_authoritative_complete_result()
+    {
+        var fixture = Fixture();
+        var request = new TacticalCombatRecommendationRequest(
+            fixture.Request.PlayerCharacterId,
+            fixture.Request.Policy,
+            fixture.Request.SearchRequest,
+            completeLoadoutObjective:
+                CompleteLoadoutReferenceObjective.Registered(
+                    "ANTI_MAGIC_SOUND_COMPLETE_V1"),
+            completeLoadoutBounds: new CompleteLoadoutSearchBounds(
+                maximumOptions: 8,
+                maximumExploredCombinations: 100,
+                maximumElapsed: TimeSpan.FromSeconds(30),
+                maximumResults: 100));
+
+        var result = await fixture.Subject.ExecuteAsync(
+            request,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            TacticalCombatRecommendationStatus.NoFeasibleCompleteLoadout,
+            result.Status);
+        Assert.NotNull(result.CompleteSearch);
+        Assert.NotNull(result.CompleteSelection);
+        Assert.Same(
+            result.CompleteSelection!.Result,
+            result.AuthoritativeCompleteLoadout);
+        Assert.True(result.LegacyIsMigrationDiagnostic);
+        Assert.Equal(1, result.WorkCounts.SnapshotReads);
+        Assert.Equal(1, result.WorkCounts.ReferenceResolutions);
+        Assert.Equal(1, result.WorkCounts.CandidateDiscoveries);
+        Assert.Equal(1, result.WorkCounts.CompleteSearches);
+        Assert.Equal(1, result.WorkCounts.CompleteSelections);
+        Assert.Equal(
+            result.CompleteSelection.Result.Fingerprint,
+            result.Identity!.CompleteResultFingerprint);
+    }
+
+    [Fact]
+    public async Task Execute_rejects_unknown_registered_reference()
+    {
+        var fixture = Fixture();
+        var request = new TacticalCombatRecommendationRequest(
+            fixture.Request.PlayerCharacterId,
+            fixture.Request.Policy,
+            fixture.Request.SearchRequest,
+            completeLoadoutObjective:
+                CompleteLoadoutReferenceObjective.Registered(
+                    "UNKNOWN_REFERENCE"));
+
+        var result = await fixture.Subject.ExecuteAsync(
+            request,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            TacticalCombatRecommendationStatus.InvalidReference,
+            result.Status);
+        Assert.Equal("COMPLETE_LOADOUT_REFERENCE_REJECTED", result.ReasonIdentity);
+        Assert.Null(result.CompleteSearch);
+        Assert.Equal(1, result.WorkCounts.SnapshotReads);
+        Assert.Equal(1, result.WorkCounts.ReferenceResolutions);
+    }
+
+    [Fact]
+    public async Task Execute_rejects_request_role_not_in_version_registry()
+    {
+        var fixture = Fixture();
+        var reference = SuppliedReference(
+            new TacticalRoleIdentity(
+                TacticalRoleKind.Suppression,
+                "REQUEST_INVENTED_EFFECT"));
+        var request = new TacticalCombatRecommendationRequest(
+            fixture.Request.PlayerCharacterId,
+            fixture.Request.Policy,
+            fixture.Request.SearchRequest,
+            completeLoadoutObjective:
+                CompleteLoadoutReferenceObjective.Supplied(reference));
+
+        var result = await fixture.Subject.ExecuteAsync(
+            request,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            TacticalCombatRecommendationStatus.InvalidReference,
+            result.Status);
+        Assert.Null(result.CompleteSearch);
+        Assert.Equal(1, result.WorkCounts.ReferenceResolutions);
+    }
+
+    [Fact]
+    public async Task Execute_returns_typed_cancellation_for_complete_workflow()
+    {
+        var fixture = Fixture();
+        var request = new TacticalCombatRecommendationRequest(
+            fixture.Request.PlayerCharacterId,
+            fixture.Request.Policy,
+            fixture.Request.SearchRequest,
+            completeLoadoutObjective:
+                CompleteLoadoutReferenceObjective.Registered(
+                    "ANTI_MAGIC_SOUND_COMPLETE_V1"));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        var result = await fixture.Subject.ExecuteAsync(
+            request,
+            cancellation.Token);
+
+        Assert.Equal(TacticalCombatRecommendationStatus.Cancelled, result.Status);
+        Assert.Equal(0, result.WorkCounts.SnapshotReads);
+        await fixture.Reader.DidNotReceive().ReadAsync(
+            Arg.Any<CombatSnapshotReadRequest>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Execute_retains_typed_cancelled_complete_search()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var fixture = Fixture(
+            timeProvider: new CancelingTimeProvider(cancellation));
+        var request = new TacticalCombatRecommendationRequest(
+            fixture.Request.PlayerCharacterId,
+            fixture.Request.Policy,
+            fixture.Request.SearchRequest,
+            completeLoadoutObjective:
+                CompleteLoadoutReferenceObjective.Registered(
+                    "ANTI_MAGIC_SOUND_COMPLETE_V1"));
+
+        var result = await fixture.Subject.ExecuteAsync(
+            request,
+            cancellation.Token);
+
+        Assert.Equal(TacticalCombatRecommendationStatus.Cancelled, result.Status);
+        Assert.Equal(
+            CompleteLoadoutSearchCompletenessState.Cancelled,
+            result.CompleteSearch!.SearchCompleteness.State);
+        Assert.NotNull(result.CompleteSelection);
+        Assert.Equal(1, result.WorkCounts.SnapshotReads);
+        Assert.Equal(1, result.WorkCounts.CompleteSearches);
+        Assert.Equal(1, result.WorkCounts.CompleteSelections);
+    }
+
+    [Fact]
+    public async Task Execute_returns_typed_source_change()
+    {
+        var fixture = Fixture();
+        fixture.Reader.ReadAsync(
+                fixture.SnapshotRequest,
+                Arg.Any<CancellationToken>())
+            .Returns<Task<TaiWu.Domain.CombatSnapshots.CombatSnapshot>>(_ =>
+                throw new CombatSnapshotSourceChangedException());
+
+        var result = await fixture.Subject.ExecuteAsync(
+            fixture.Request,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            TacticalCombatRecommendationStatus.SourceChangedDuringRead,
+            result.Status);
+        Assert.Equal(
+            "SNAPSHOT_SOURCE_CHANGED_DURING_READ",
+            result.ReasonIdentity);
+        Assert.Null(result.Identity);
+    }
+
+    [Fact]
     public async Task Execute_logs_unexpected_fault_and_returns_safe_identity()
     {
         var fixture = Fixture();
@@ -557,6 +725,31 @@ public sealed class RecommendTacticalCombatTests
                 100,
                 TimeSpan.FromSeconds(30),
                 100)));
+
+    private static CompleteLoadoutReference SuppliedReference(
+        TacticalRoleIdentity role)
+    {
+        var attack = new CompleteLoadoutReferenceItem(
+            604,
+            SkillCategory.Attack,
+            CompleteLoadoutDirectionRequirement.Exact(
+                PracticeDirection.Reverse),
+            CompleteLoadoutEffectiveCostExpectation.Known(3),
+            [CompleteLoadoutRoleIntent.Tactical(role.Code, role)]);
+        return new CompleteLoadoutReference(
+            new CompleteLoadoutReferenceSource(
+                CompleteLoadoutReferenceSourceKind.ApiRequestObjective,
+                "REQUEST_REFERENCE",
+                VerifiedTacticalCombatRuleSets.HistoricalGameDataVersion),
+            CompleteLoadoutPreparationHorizon.ReadyNowOnly,
+            Enum.GetValues<SkillCategory>().Select(category =>
+                new CompleteLoadoutCategoryObjective(
+                    category,
+                    CompleteLoadoutCategoryRequirement.Optional,
+                    category == SkillCategory.Attack ? [attack] : [],
+                    CompleteLoadoutBudgetTarget.Unavailable())),
+            CompleteLoadoutUniversalTarget.Unavailable());
+    }
 
     private sealed record TestFixture(
         ICombatSnapshotReader Reader,

@@ -1,6 +1,7 @@
 using TaiWu.Application.CombatRecommendations;
 using TaiWu.Application.CombatSnapshots;
 using TaiWu.Application.LoadoutComparisons;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.TacticalCombat;
 
 namespace TaiWu.Application.TacticalCombat;
@@ -16,7 +17,6 @@ public sealed class RecommendTacticalCombat(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        cancellationToken.ThrowIfCancellationRequested();
 
         var work = new WorkTracker();
         var stage = PipelineStage.Source;
@@ -28,10 +28,14 @@ public sealed class RecommendTacticalCombat(
         TacticalLoadoutSearchResult? search = null;
         TacticalCombatScoringResult? scoring = null;
         TacticalCompiledCombatPlan? plan = null;
+        CompleteLoadoutReference? completeReference = null;
+        CompleteLoadoutSearchResult? completeSearch = null;
+        CompleteLoadoutSelectionEvaluation? completeSelection = null;
         int? resolvedPlayerCharacterId = null;
 
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             work.SnapshotReads++;
             var snapshot = await reader.ReadAsync(
                 request.SearchRequest.ContextRequest.SnapshotRequest,
@@ -48,24 +52,41 @@ public sealed class RecommendTacticalCombat(
                     "REQUESTED_CHARACTER_IDENTITY_MISMATCH");
             }
 
-            stage = PipelineStage.Context;
-            work.LegacyRecommendationBuilds++;
-            legacy = RecommendCombatLoadout.Build(
-                snapshot,
-                request.Policy,
-                targetObservation: null,
-                cancellationToken);
-            work.ComparisonBuilds++;
-            comparison = CombatLoadoutComparisonBuilder.Build(legacy);
-            cancellationToken.ThrowIfCancellationRequested();
+            if (request.CompleteLoadoutObjective is null)
+            {
+                stage = PipelineStage.Context;
+                work.LegacyRecommendationBuilds++;
+                legacy = RecommendCombatLoadout.Build(
+                    snapshot,
+                    request.Policy,
+                    targetObservation: null,
+                    cancellationToken);
+                work.ComparisonBuilds++;
+                comparison = CombatLoadoutComparisonBuilder.Build(legacy);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
 
             stage = PipelineStage.Rule;
             work.RuleResolutions++;
-            var contextRequest = request.SearchRequest.ContextRequest;
+            var contextRequest = request.CompleteLoadoutObjective is null
+                ? request.SearchRequest.ContextRequest
+                : BindToSnapshotVersionRegistry(
+                    request.SearchRequest.ContextRequest);
             resolution = TacticalExecutionContextProjection.ResolveRules(
                 snapshot,
                 contextRequest,
                 cancellationToken);
+
+            if (request.CompleteLoadoutObjective is not null
+                && resolution.IsResolved)
+            {
+                stage = PipelineStage.Reference;
+                work.ReferenceResolutions++;
+                completeReference = CompleteLoadoutReferenceCatalogue.Resolve(
+                    resolution.GameDataVersion,
+                    request.CompleteLoadoutObjective,
+                    resolution);
+            }
 
             stage = PipelineStage.Context;
             work.ContextProjections++;
@@ -76,11 +97,28 @@ public sealed class RecommendTacticalCombat(
                 cancellationToken);
             var context = contextRead.Context;
 
+            if (legacy is null)
+            {
+                work.LegacyRecommendationBuilds++;
+                legacy = RecommendCombatLoadout.Build(
+                    snapshot,
+                    request.Policy,
+                    targetObservation: null,
+                    cancellationToken);
+                work.ComparisonBuilds++;
+                comparison = CombatLoadoutComparisonBuilder.Build(legacy);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
             if (!resolution.IsResolved)
             {
                 return Result(
                     TacticalCombatRecommendationStatus.UnsupportedChain,
-                    "UNSUPPORTED_GAME_DATA_RULE_CHAIN");
+                    resolution.Status
+                        == TacticalRuleSetResolutionStatus
+                            .UnsupportedGameDataVersion
+                        ? "UNSUPPORTED_GAME_DATA_VERSION"
+                        : "UNSUPPORTED_GAME_DATA_RULE_CHAIN");
             }
 
             stage = PipelineStage.Discovery;
@@ -91,6 +129,47 @@ public sealed class RecommendTacticalCombat(
                 resolution,
                 request.SearchRequest.DiscoveryLimits,
                 cancellationToken);
+
+            if (completeReference is not null)
+            {
+                stage = PipelineStage.CompleteSearch;
+                work.CompleteSearches++;
+                completeSearch = CompleteLoadoutSearch.Search(
+                    new CompleteLoadoutSearchRequest(
+                        completeReference,
+                        snapshot.Player,
+                        context,
+                        resolution,
+                        discovery,
+                        request.CompleteLoadoutBounds,
+                        request.SearchRequest.DiscoveryLimits),
+                    timeProvider,
+                    cancellationToken);
+                stage = PipelineStage.Selection;
+                work.CompleteSelections++;
+                completeSelection = CompleteLoadoutSelector.Select(
+                    completeReference,
+                    completeSearch,
+                    snapshot.Player);
+                if (completeSearch.SearchCompleteness.State
+                    == CompleteLoadoutSearchCompletenessState.Cancelled)
+                {
+                    return Result(
+                        TacticalCombatRecommendationStatus.Cancelled,
+                        "COMPLETE_LOADOUT_SEARCH_CANCELLED");
+                }
+
+                if (completeSelection.Result.SelectionMode
+                    == CompleteLoadoutSelectionMode
+                        .NoFeasibleCompleteLoadout)
+                {
+                    return Result(
+                        TacticalCombatRecommendationStatus
+                            .NoFeasibleCompleteLoadout,
+                        completeSelection.EarliestFailedInvariantCode
+                            ?? "NO_FEASIBLE_COMPLETE_LOADOUT");
+                }
+            }
 
             var searchRequest = new TacticalLoadoutSearchRequest(
                 snapshot.Player,
@@ -120,8 +199,16 @@ public sealed class RecommendTacticalCombat(
                 scoringRequest,
                 cancellationToken);
 
+            var authoritativeSkills = completeSelection?.Result.SelectedLoadout
+                ?.Skills.Select(item => (item.SkillId, item.Direction))
+                .ToHashSet();
             var selected = scoring.RankedCandidates.FirstOrDefault(item =>
-                !item.Candidate.SelectedCandidates.IsEmpty);
+                !item.Candidate.SelectedCandidates.IsEmpty
+                && (authoritativeSkills is null
+                    || item.Candidate.SelectedCandidates.All(candidate =>
+                        authoritativeSkills.Contains((
+                            candidate.SkillId,
+                            candidate.Direction)))));
             if (selected is not null)
             {
                 stage = PipelineStage.Planning;
@@ -132,10 +219,26 @@ public sealed class RecommendTacticalCombat(
                         scoring,
                         selected.Candidate.StableKey),
                     cancellationToken);
+                if (completeSelection?.Result.SelectedLoadout
+                        is { } authoritative
+                    && !PlanUsesOnlySelectedSkills(plan, authoritative))
+                {
+                    plan = null;
+                }
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            if (!search.IsComplete)
+            if (completeSearch is not null
+                && !completeSearch.SearchCompleteness.IsExhaustive)
+            {
+                return Result(
+                    TacticalCombatRecommendationStatus
+                        .CompleteSearchTruncated,
+                    completeSearch.SearchCompleteness.ReasonCode
+                        ?? "COMPLETE_LOADOUT_SEARCH_BOUNDED");
+            }
+
+            if (completeSearch is null && !search.IsComplete)
             {
                 return Result(
                     TacticalCombatRecommendationStatus.SearchTruncated,
@@ -149,7 +252,7 @@ public sealed class RecommendTacticalCombat(
                     "TACTICAL_EVIDENCE_PARTIAL");
             }
 
-            return plan is null
+            return plan is null && completeSelection is null
                 ? Result(
                     TacticalCombatRecommendationStatus.NoCandidate,
                     "NO_NONEMPTY_TACTICAL_LOADOUT")
@@ -159,7 +262,20 @@ public sealed class RecommendTacticalCombat(
         }
         catch (OperationCanceledException)
         {
-            throw;
+            if (request.CompleteLoadoutObjective is null)
+            {
+                throw;
+            }
+
+            return Result(
+                TacticalCombatRecommendationStatus.Cancelled,
+                "TACTICAL_RECOMMENDATION_CANCELLED");
+        }
+        catch (CombatSnapshotSourceChangedException)
+        {
+            return Result(
+                TacticalCombatRecommendationStatus.SourceChangedDuringRead,
+                "SNAPSHOT_SOURCE_CHANGED_DURING_READ");
         }
         catch (Exception exception) when (IsSourceFailure(exception, stage))
         {
@@ -172,6 +288,16 @@ public sealed class RecommendTacticalCombat(
             return Result(
                 TacticalCombatRecommendationStatus.EvidenceFailure,
                 "TACTICAL_EVIDENCE_REJECTED");
+        }
+        catch (Exception exception) when (stage == PipelineStage.Reference
+            && exception is ArgumentException
+                or KeyNotFoundException
+                or NotSupportedException
+                or InvalidOperationException)
+        {
+            return Result(
+                TacticalCombatRecommendationStatus.InvalidReference,
+                "COMPLETE_LOADOUT_REFERENCE_REJECTED");
         }
         catch (InvalidOperationException) when (stage == PipelineStage.Rule)
         {
@@ -203,6 +329,20 @@ public sealed class RecommendTacticalCombat(
             return Result(
                 TacticalCombatRecommendationStatus.SearchFailure,
                 "TACTICAL_SEARCH_FAILED");
+        }
+        catch (Exception exception) when (
+            IsStageFailure(exception, stage, PipelineStage.CompleteSearch))
+        {
+            return Result(
+                TacticalCombatRecommendationStatus.SearchFailure,
+                "COMPLETE_LOADOUT_SEARCH_FAILED");
+        }
+        catch (Exception exception) when (
+            IsStageFailure(exception, stage, PipelineStage.Selection))
+        {
+            return Result(
+                TacticalCombatRecommendationStatus.ScoringFailure,
+                "COMPLETE_LOADOUT_SELECTION_FAILED");
         }
         catch (Exception exception) when (
             IsStageFailure(exception, stage, PipelineStage.Scoring))
@@ -251,14 +391,22 @@ public sealed class RecommendTacticalCombat(
                         resolution,
                         resolvedPlayerCharacterId!.Value),
                     resolution.RuleSetFingerprint,
-                    search?.SemanticFingerprint
+                    completeSearch?.Fingerprint
+                        ?? search?.SemanticFingerprint
                         ?? discovery?.SemanticFingerprint,
-                    TacticalCombatRecommendationIdentity.Bounds(
-                        request.SearchRequest.Bounds),
+                    request.CompleteLoadoutBounds is null
+                        ? TacticalCombatRecommendationIdentity.Bounds(
+                            request.SearchRequest.Bounds)
+                        : TacticalCombatRecommendationIdentity.Bounds(
+                            request.CompleteLoadoutBounds),
                     TacticalCombatRecommendationIdentity.Policy(
                         request.Policy),
-                    plan?.SelectedLoadoutFingerprint,
-                    plan?.SemanticFingerprint);
+                    completeSelection?.Result.SelectedLoadout?.Fingerprint
+                        ?? plan?.SelectedLoadoutFingerprint,
+                    plan?.SemanticFingerprint,
+                    completeReference?.Fingerprint,
+                    completeSearch?.Fingerprint,
+                    completeSelection?.Result.Fingerprint);
             return new TacticalCombatRecommendationResult(
                 status,
                 reasonIdentity,
@@ -271,7 +419,9 @@ public sealed class RecommendTacticalCombat(
                 search,
                 scoring,
                 plan,
-                identity);
+                identity,
+                completeSearch,
+                completeSelection);
         }
     }
 
@@ -283,6 +433,42 @@ public sealed class RecommendTacticalCombat(
         || resolution.Roles.Any(item => item.Applicability is
             TacticalRuleApplicability.Incomplete or
             TacticalRuleApplicability.Conflicting);
+
+    private static TacticalExecutionContextReadRequest
+        BindToSnapshotVersionRegistry(
+            TacticalExecutionContextReadRequest request) => new(
+                request.SnapshotRequest,
+                targetGoalCodes: [],
+                request.Evidence,
+                request.Proposal,
+                request.CurrentObservation,
+                request.CurrentObservationAtUtc,
+                useSnapshotVersionRegistry: true);
+
+    private static bool PlanUsesOnlySelectedSkills(
+        TacticalCompiledCombatPlan plan,
+        CompleteSelectedLoadout selectedLoadout)
+    {
+        var selected = selectedLoadout.Skills
+            .Select(item => (item.SkillId, item.Direction))
+            .ToHashSet();
+        var selectedIds = selectedLoadout.Skills
+            .Select(item => item.SkillId)
+            .ToHashSet();
+        return plan.SelectedLoadoutPlan.SelectedSkills
+                .Concat(plan.SelectedLoadoutPlan.OptionalAlternatives)
+                .All(item => selected.Contains((
+                    item.Candidate.SkillId,
+                    item.Candidate.Direction)))
+            && plan.Plan.Roles.All(item => selectedIds.Contains(item.SkillId))
+            && plan.Plan.Stages.SelectMany(item => item.Steps)
+                .All(item => !item.SkillId.HasValue
+                    || selectedIds.Contains(item.SkillId.Value))
+            && plan.PreparationChecks.All(item =>
+                !item.SkillId.HasValue
+                || item.Kind == TacticalPreparationCheckKind.RemoveSkill
+                || selectedIds.Contains(item.SkillId.Value));
+    }
 
     private static bool IsSourceFailure(
         Exception exception,
@@ -310,6 +496,9 @@ public sealed class RecommendTacticalCombat(
         Rule,
         Context,
         Discovery,
+        Reference,
+        CompleteSearch,
+        Selection,
         Search,
         Scoring,
         Planning
@@ -335,6 +524,12 @@ public sealed class RecommendTacticalCombat(
 
         internal int PlanCompilations { get; set; }
 
+        internal int ReferenceResolutions { get; set; }
+
+        internal int CompleteSearches { get; set; }
+
+        internal int CompleteSelections { get; set; }
+
         internal TacticalRecommendationWorkCounts ToCounts() => new(
             SnapshotReads,
             LegacyRecommendationBuilds,
@@ -344,6 +539,9 @@ public sealed class RecommendTacticalCombat(
             CandidateDiscoveries,
             Searches,
             Scores,
-            PlanCompilations);
+            PlanCompilations,
+            ReferenceResolutions,
+            CompleteSearches,
+            CompleteSelections);
     }
 }

@@ -219,6 +219,56 @@ planning. The older target-skill observation workflow is a separate merge
 mode and cannot be combined in the same request; the endpoint returns
 `INCOMPATIBLE_OBSERVATION_MODES` rather than mixing revisions.
 
+### Optional authoritative complete loadout
+
+Set `completeReferenceId` to select a versioned registered objective without
+using a localized target or skill name. Rules, target goals, evidence, and the
+reference are selected only after the configured snapshot version is read:
+
+```json
+{
+  "tacticalPlanning": {
+    "observations": [],
+    "bounds": {
+      "maximumOptions": 16,
+      "maximumExploredCombinations": 65536,
+      "maximumElapsedMilliseconds": 2000,
+      "maximumResults": 256
+    },
+    "completeReferenceId": "ANTI_MAGIC_SOUND_COMPLETE_V1",
+    "completeBounds": {
+      "maximumReferenceItems": 32,
+      "maximumDeterministicVariants": 128,
+      "maximumOptions": 32,
+      "maximumExploredCombinations": 65536,
+      "maximumElapsedMilliseconds": 2000,
+      "maximumResults": 256
+    }
+  }
+}
+```
+
+Advanced clients may send `completeReference` instead of
+`completeReferenceId`. Its source is always treated as `ApiRequestObjective`;
+all five category objects, typed item directions and costs, budgets, universal
+state, preparation horizon, and role intents are validated. A tactical role
+must match the exact snapshot-version registry and cannot define a new
+mechanic. The two reference properties are mutually exclusive.
+
+The additive `completeLoadout` response is authoritative when present. It
+contains the reference, exact feasibility facts, `ExactReference`,
+`ClosestFeasible`, or `NoFeasibleCompleteLoadout` selection mode, explicit
+execution readiness, selected skills and normalized directions, all five
+derived budgets, universal allocation, deviations, manual preparation, and
+bounded-search completeness. `legacyDiagnostic.isMigrationDiagnostic` labels
+the older top-level recommendation and comparison as compatibility data.
+
+No-feasible and closest-found-within-bounds results return HTTP 206 with their
+typed payload. Invalid references return a safe typed problem, guarded source
+changes return HTTP 409, unsupported versions retain the established typed
+unsupported-chain compatibility response, and pre-read cancellation continues
+to propagate for the legacy-only request path.
+
 ### Tactical response
 
 The additive `tacticalPlanning` response contains:

@@ -498,7 +498,7 @@ feasible candidates.
 
 ### E9-006 — Return one authoritative complete recommendation
 
-**Status:** Planned
+**Status:** Complete
 
 **Priority:** P0
 
@@ -513,42 +513,43 @@ coherent Application result and typed API response.
 
 #### Acceptance criteria
 
-- [ ] One use case accepts one immutable request snapshot, optional typed
+- [x] One use case accepts one immutable request snapshot, optional typed
       reference objective, explicit bounds, policy, locale, and cancellation.
-- [ ] After the immutable snapshot is read, the Application workflow resolves
+- [x] After the immutable snapshot is read, the Application workflow resolves
       the exact supported tactical rule set, goal set, and reference registry
       from its source version before reference feasibility or search begins.
-- [ ] The API mapper no longer hard-codes `HistoricalMagicSound` goals or any
+- [x] The API mapper no longer hard-codes `HistoricalMagicSound` goals or any
       other historical rule selection before snapshot-version resolution.
-- [ ] A versioned verified target reference can be selected without matching a
+- [x] A versioned verified target reference can be selected without matching a
       localized target or skill name.
-- [ ] Request-supplied references are validated and cannot define new
+- [x] Request-supplied references are validated and cannot define new
       mechanical effects or bypass registered evidence rules.
-- [ ] One snapshot and catalogue projection are reused throughout the request.
-- [ ] Observation, reference feasibility, complete selected loadout, tactical
+- [x] One snapshot and catalogue projection are reused throughout the request.
+- [x] Observation, reference feasibility, complete selected loadout, tactical
       plan, comparison, deviations, manual changes, evidence, and diagnostics
       share one semantic result identity.
-- [ ] Tactical steps and manual changes cannot mention a skill absent from the
+- [x] Tactical steps and manual changes cannot mention a skill absent from the
       authoritative selected loadout.
-- [ ] The existing legacy recommendation is retained only as a labelled
+- [x] The existing legacy recommendation is retained only as a labelled
       migration diagnostic and cannot overwrite the selected result.
-- [ ] Apply or clear observation recomputes and atomically replaces every
+- [x] Apply or clear observation recomputes and atomically replaces every
       dependent result.
-- [ ] Cancellation, source change during read, unsupported version, invalid
+- [x] Cancellation, source change during read, unsupported version, invalid
       reference, no feasible result, and bounded truncation use typed responses.
-- [ ] API mapping preserves normalized directions, category budgets,
+- [x] API mapping preserves normalized directions, category budgets,
       universal allocation, selection mode, deviations, evidence, and search
       completeness without exposing local paths or proprietary raw payloads.
-- [ ] Existing clients receive an explicit schema transition or compatibility
+- [x] Existing clients receive an explicit schema transition or compatibility
       path rather than silently changed legacy semantics.
-- [ ] Application and API tests prove parity, cancellation, error mapping,
+- [x] Application and API tests prove parity, cancellation, error mapping,
       compatibility, one-snapshot reuse, historical-version selection,
       current-version selection, unsupported-version behavior, absence of
       API-layer historical defaults, and absence of mutation types.
 
-#### Planned evidence
+#### Evidence
 
-- Updated API contract documentation and schema examples.
+- [Reference-aware complete-loadout Application and API](../../architecture/REFERENCE-AWARE-COMPLETE-LOADOUT-APPLICATION.md).
+- Updated [combat recommendation API contract](../../api/COMBAT-RECOMMENDATIONS.md).
 - Focused Application workflow and API mapping tests.
 
 ## Slice 7: Core UI
