@@ -80,7 +80,7 @@ Every completed item must:
 
 ### E9-000 — Freeze the reference objective and current product gap
 
-**Status:** Planned
+**Status:** Complete
 
 **Priority:** P0
 
@@ -97,58 +97,61 @@ before changing public contracts or ranking behavior.
 
 #### Acceptance criteria
 
-- [ ] The current UI observation path is shown to omit or preserve each of the
+- [x] The current UI observation path is shown to omit or preserve each of the
       five displayed `used / cap` values and universal-slot facts explicitly.
-- [ ] The existing API capability for displayed slot budgets is inventoried so
+- [x] The existing API capability for displayed slot budgets is inventoried so
       it is reused rather than duplicated.
-- [ ] The tactical selected-loadout and legacy recommendation paths are traced
+- [x] The tactical selected-loadout and legacy recommendation paths are traced
       from one request to their two current visible presentations.
-- [ ] The API's historical magic-sound goal selection is traced separately from
+- [x] The API's historical magic-sound goal selection is traced separately from
       the current-version rule set, and the required snapshot-version registry
       migration is recorded.
-- [ ] The legacy inner-power ordering factors and Epic 8 tactical-selection
+- [x] The legacy inner-power ordering factors and Epic 8 tactical-selection
       factors are recorded without labelling either as a defect by itself.
-- [ ] The exact current search bounds, truncation semantics, and reference
+- [x] The exact current search bounds, truncation semantics, and reference
       evaluation behavior are recorded.
-- [ ] The current admitted tactical-role, equipped-retention, and excluded
+- [x] The current admitted tactical-role, equipped-retention, and excluded
       reference-only candidate paths are recorded before the candidate universe
       changes.
-- [ ] The motivating five-category reference is represented with stable skill
+- [x] The motivating five-category reference is represented with stable skill
       IDs, normalized directions, static costs, expected use, displayed caps,
       role intent, and provenance; localized names remain display labels only.
-- [ ] Catalogue manifest version, error state, field availability, and read-only
+- [x] Catalogue manifest version, error state, field availability, and read-only
       query method are recorded without copying proprietary raw content.
-- [ ] Current player evidence records unavailable Reverse 老君拂塵功 and Reverse
+- [x] Current player evidence records unavailable Reverse 老君拂塵功 and Reverse
       即身成佛, inner-power backlash, mastery, legendary-cost, and other known
       feasibility boundaries without assuming future availability.
-- [ ] Clear screen, save, catalogue, GameData, verified rule, and inferred fact
+- [x] Clear screen, save, catalogue, GameData, verified rule, and inferred fact
       precedence is explicit, including unresolved conflicts.
-- [ ] Inner-power contribution totals and any unattributed observed category or
+- [x] Inner-power contribution totals and any unattributed observed category or
       universal modifier remain distinct facts.
-- [ ] The exact golden case pins generated universal total `8`, verified or
+- [x] The exact golden case pins generated universal total `8`, verified or
       explicitly synthetic fixture contribution-source identities,
       摧破／輕靈／護體／奇竅 allocation `2/4/0/2`, unallocated `0`, and
       provenance. Synthetic identities cannot authorize production mechanics;
       the real current-evidence case cannot assert `ExactReference` while the
       remaining universal-allocation or category-modifier sources are
       unavailable.
-- [ ] The first delivery records numeric maximum reference items and
+- [x] The first delivery records numeric maximum reference items and
       deterministic pre-search variants plus total elapsed and cancellation
       behavior; these limits are justified against the five-category schema.
-- [ ] Readiness evidence distinguishes usable now, immediately achievable by
+- [x] Readiness evidence distinguishes usable now, immediately achievable by
       verified manual preparation, unavailable future prerequisites, and
       unresolved state without counting an uncompleted effect as current.
-- [ ] A sanitized golden scenario supports both an all-conditions-satisfied
+- [x] A sanitized golden scenario supports both an all-conditions-satisfied
       exact-reference case and several hard-gate closest-feasible cases.
-- [ ] The evidence either authorizes E9-001 through E9-008 or narrows the first
+- [x] The evidence either authorizes E9-001 through E9-008 or narrows the first
       delivery before implementation starts.
 
-#### Planned evidence
+#### Evidence
 
-- `docs/scenarios/E9-000-reference-aware-complete-loadout-evidence.md`.
-- Sanitized version, identity, budget, contribution, and availability metadata.
-- Focused tests or probes that read source-owned data through guarded read-only
-  adapters only.
+- [E9-000 reference-aware complete-loadout evidence](../../scenarios/E9-000-reference-aware-complete-loadout-evidence.md).
+- [Sanitized version, identity, budget, contribution, availability, and bound metadata](../../scenarios/evidence/E9-000-reference-aware-complete-loadout-metadata.json).
+- The helper catalogue manifest and all 24 reference identities were queried
+  through the combat-loadout skill's immutable read-only adapter.
+- The source-owned save inspector was attempted once and its compilation
+  limitation is preserved as unavailable evidence; no future player fact was
+  inferred and no source was modified.
 
 ## Slice 1: Complete current-screen observation
 
