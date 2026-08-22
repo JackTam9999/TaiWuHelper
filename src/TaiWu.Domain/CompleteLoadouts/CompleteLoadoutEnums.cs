@@ -1,0 +1,108 @@
+namespace TaiWu.Domain.CompleteLoadouts;
+
+public enum CompleteLoadoutReferenceSourceKind
+{
+    VerifiedTargetObjective,
+    ApiRequestObjective,
+    SanitizedScenarioFixture
+}
+
+public enum CompleteLoadoutPreparationHorizon
+{
+    ReadyNowOnly,
+    VerifiedManualPreparation
+}
+
+public enum CompleteLoadoutCategoryRequirement
+{
+    Required,
+    Optional
+}
+
+public enum CompleteLoadoutDirectionRequirementState
+{
+    Exact,
+    AnyVerified,
+    Unknown
+}
+
+public enum CompleteLoadoutEffectiveCostState
+{
+    Known,
+    Unknown
+}
+
+public enum CompleteLoadoutBudgetTargetState
+{
+    Known,
+    Unavailable
+}
+
+public enum CompleteLoadoutUniversalTargetState
+{
+    Known,
+    Unavailable
+}
+
+public enum CompleteLoadoutRoleIntentKind
+{
+    Tactical,
+    CategoryCapacity,
+    UniversalCapacity,
+    ReferenceParityOnly
+}
+
+public enum CompleteLoadoutFeasibilityStatus
+{
+    Satisfied,
+    Unsatisfied,
+    Unknown,
+    Unsupported,
+    Conflicting
+}
+
+public enum CompleteLoadoutDeviationKind
+{
+    ExactMatch,
+    DirectionChange,
+    Replacement,
+    Omission,
+    SelectedExtra,
+    EffectiveCostChange,
+    UniversalAllocationChange,
+    CategoryCapacityChange,
+    UnresolvedEvidence
+}
+
+public enum CompleteLoadoutSelectionMode
+{
+    ExactReference,
+    ClosestFeasible,
+    NoFeasibleCompleteLoadout
+}
+
+public enum CompleteLoadoutExecutionReadinessState
+{
+    ReadyNow,
+    FeasibleAfterManualPreparation,
+    NotFeasible
+}
+
+public enum CompleteLoadoutSearchCompletenessState
+{
+    Exhaustive,
+    Bounded,
+    Cancelled
+}
+
+public enum CompleteLoadoutActiveRoleKind
+{
+    Defense,
+    Agility
+}
+
+public enum CompleteLoadoutActiveRoleChoiceState
+{
+    None,
+    Selected
+}

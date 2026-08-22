@@ -8,6 +8,7 @@ using TaiWu.Application.CombatSkills;
 using TaiWu.Application.GameData;
 using TaiWu.Application.SaveGames;
 using TaiWu.Domain.CombatSnapshots;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.SaveGames;
 using TaiWu.Infrastructure;
 using TaiWu.Infrastructure.Catalogue;
@@ -189,6 +190,54 @@ public sealed partial class ArchitectureBoundaryTests
             nameof(CombatSnapshotObservationMerger.Merge),
             merger.Name);
         Assert.Equal(typeof(CombatSnapshot), merger.ReturnType);
+    }
+
+    [Fact]
+    public void Complete_loadout_contracts_are_immutable_and_domain_only()
+    {
+        var contractTypes = typeof(CompleteLoadoutReference).Assembly
+            .GetExportedTypes()
+            .Where(type => string.Equals(
+                type.Namespace,
+                "TaiWu.Domain.CompleteLoadouts",
+                StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.NotEmpty(contractTypes);
+        Assert.All(
+            contractTypes.SelectMany(type => type.GetProperties()),
+            property => Assert.False(property.CanWrite));
+
+        var forbiddenSignatureTypes = contractTypes
+            .SelectMany(GetPublicSignatureTypes)
+            .Where(type =>
+                type.Assembly.GetName().Name is "TaiWu.Application"
+                    or "TaiWu.Infrastructure"
+                    or "TaiWuAPI"
+                || IsGameDataType(type)
+                || type.Namespace?.StartsWith(
+                    "Microsoft.AspNetCore",
+                    StringComparison.Ordinal) == true)
+            .ToArray();
+        Assert.Empty(forbiddenSignatureTypes);
+
+        var repositoryRoot = FindRepositoryRoot();
+        var source = string.Join(
+            Environment.NewLine,
+            Directory.GetFiles(
+                    Path.Combine(
+                        repositoryRoot,
+                        "src",
+                        "TaiWu.Domain",
+                        "CompleteLoadouts"),
+                    "*.cs",
+                    SearchOption.TopDirectoryOnly)
+                .Select(File.ReadAllText));
+        Assert.DoesNotContain("using System.IO", source);
+        Assert.DoesNotContain("using System.Diagnostics", source);
+        Assert.DoesNotContain("using System.Reflection", source);
+        Assert.DoesNotContain("using GameData", source);
+        Assert.DoesNotContain("using Microsoft.AspNetCore", source);
     }
 
     [Fact]

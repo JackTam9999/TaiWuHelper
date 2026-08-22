@@ -215,7 +215,7 @@ E9-006 after those results exist.
 
 ### E9-002 — Add immutable complete-reference and deviation contracts
 
-**Status:** Planned
+**Status:** Complete
 
 **Priority:** P0
 
@@ -229,44 +229,50 @@ mode, search completeness, canonical ordering, and semantic fingerprints.
 
 #### Acceptance criteria
 
-- [ ] A reference contains all five category objectives, expected skill IDs,
+- [x] A reference contains all five category objectives, expected skill IDs,
       normalized directions, effective-cost expectations, role intents,
       displayed capacity targets, universal allocation when known, and an
       explicit ready-now-only or verified-manual-preparation horizon.
-- [ ] Reference source distinguishes a versioned verified target objective, an
+- [x] Reference source distinguishes a versioned verified target objective, an
       API request objective, and a sanitized scenario fixture.
-- [ ] Empty optional categories, unknown direction, unknown effective cost, and
+- [x] Empty optional categories, unknown direction, unknown effective cost, and
       unavailable allocation use typed states rather than sentinel values.
-- [ ] Reference validation rejects unknown category values, duplicate skill or
+- [x] Reference validation rejects unknown category values, duplicate skill or
       category identities, impossible direction values, invalid costs, invalid
       budgets, inconsistent allocation totals, and item counts above the
       configured reference-size limit before any feasibility work begins.
-- [ ] Feasibility statuses distinguish satisfied, unsatisfied, unknown,
+- [x] Feasibility statuses distinguish satisfied, unsatisfied, unknown,
       unsupported, and conflicting evidence.
-- [ ] Deviation kinds cover exact match, direction change, replacement,
+- [x] Deviation kinds cover exact match, direction change, replacement,
       omission, selected extra, effective-cost change, universal-allocation
       change, category-capacity change, and unresolved evidence.
-- [ ] `ExactReference`, `ClosestFeasible`, and
+- [x] `ExactReference`, `ClosestFeasible`, and
       `NoFeasibleCompleteLoadout` have validation rules that prevent
       contradictory states.
-- [ ] Execution readiness distinguishes `ReadyNow` and
+- [x] Execution readiness distinguishes `ReadyNow` and
       `FeasibleAfterManualPreparation` independently from selection mode and
       cannot claim current effects before preparation completes.
-- [ ] A complete selected loadout contains inner power, every downstream
+- [x] A complete selected loadout contains inner power, every downstream
       category, derived budgets, universal allocation, active-role choices,
       unused capacity, and tactical-role coverage.
-- [ ] Collections are immutable, deduplicated, and canonically ordered.
-- [ ] Fingerprints exclude localized labels and capture time while including
+- [x] Collections are immutable, deduplicated, and canonically ordered.
+- [x] Fingerprints exclude localized labels and capture time while including
       every semantic fact that can change feasibility, parity, or selection.
-- [ ] Domain projects reference no Application, Infrastructure, ASP.NET,
+- [x] Domain projects reference no Application, Infrastructure, ASP.NET,
       component, filesystem, process, reflection, or GameData type.
-- [ ] Unit tests cover validation, equality, ordering, status compatibility,
+- [x] Unit tests cover validation, equality, ordering, status compatibility,
       deviations, and fingerprints.
 
-#### Planned evidence
+#### Evidence
 
-- `docs/architecture/REFERENCE-AWARE-COMPLETE-LOADOUT-DOMAIN.md`.
-- Focused Domain unit tests.
+- [Reference-aware complete-loadout Domain contract](../../architecture/REFERENCE-AWARE-COMPLETE-LOADOUT-DOMAIN.md).
+- Focused complete-loadout Domain tests: 22 passed, 0 failed.
+- Full Domain unit suite: 703 passed, 0 failed.
+- Architecture suite: 115 passed, including immutable public contracts and
+  forbidden dependency/source checks.
+- Full solution verification: 1,663 passed, 0 failed, and 25 guarded local-data
+  integration tests skipped.
+- Release Domain build completed with zero warnings and zero errors.
 
 ## Slice 3: Exact reference feasibility
 
