@@ -295,6 +295,7 @@ public static class CompleteLoadoutSearch
                 _request.Reference.Fingerprint,
                 ExactEvaluation,
                 Discovery,
+                _request.RuleResolution,
                 _universe.Values.Select(item => item.RequiredAdmission),
                 _pruning,
                 _results,

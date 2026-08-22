@@ -529,6 +529,7 @@ public sealed record CompleteLoadoutSearchResult
         string referenceFingerprint,
         CompleteLoadoutExactReferenceEvaluation? exactEvaluation,
         TacticalCandidateDiscoveryResult? discovery,
+        TacticalCombatRuleResolution ruleResolution,
         IEnumerable<CompleteLoadoutCandidateAdmission> candidateAdmissions,
         IEnumerable<CompleteLoadoutPruningRecord> pruning,
         IEnumerable<CompleteLoadoutSearchCandidate> candidates,
@@ -539,6 +540,8 @@ public sealed record CompleteLoadoutSearchResult
             nameof(referenceFingerprint));
         ExactEvaluation = exactEvaluation;
         Discovery = discovery;
+        RuleResolution = ruleResolution
+            ?? throw new ArgumentNullException(nameof(ruleResolution));
         CandidateAdmissions = CompleteLoadoutText.CopyUnique(
             candidateAdmissions,
             item => item.IdentityKey,
@@ -604,6 +607,8 @@ public sealed record CompleteLoadoutSearchResult
 
     public TacticalCandidateDiscoveryResult? Discovery { get; }
 
+    public TacticalCombatRuleResolution RuleResolution { get; }
+
     public ImmutableArray<CompleteLoadoutCandidateAdmission>
         CandidateAdmissions
     { get; }
@@ -625,6 +630,9 @@ public sealed record CompleteLoadoutSearchResult
         ReferenceFingerprint,
         ExactEvaluation?.Feasibility.Fingerprint ?? "NO_EXACT_EVALUATION",
         Discovery?.SemanticFingerprint ?? "DISCOVERY_NOT_COMPLETED",
+        RuleResolution.RuleSetFingerprint,
+        RuleResolution.GameDataVersion,
+        CompleteLoadoutText.EnumKey(RuleResolution.Status),
         Coverage.Fingerprint,
         SearchCompleteness.Fingerprint,
         string.Join("\n", CandidateAdmissions.Select(item => item.StableKey)),

@@ -599,13 +599,9 @@ public sealed class CompleteLoadoutExactReferenceEvaluatorTests
         var fixture = Fixture(
             skills,
             observation: CurrentObservation(
-                weapons: [6, 9],
+                weapons: [9],
                 resources: SufficientResources(),
-                manualConditions:
-                [
-                    "USABLE_WHISK_TRICKS",
-                    "USABLE_BLADE_TRICKS"
-                ]),
+                manualConditions: ["USABLE_BLADE_TRICKS"]),
             ruleSet: VerifiedTacticalCombatRuleSets.CurrentLaterMagicSound,
             roleSkillId: 686);
 
@@ -623,6 +619,16 @@ public sealed class CompleteLoadoutExactReferenceEvaluatorTests
                 == CompleteLoadoutSearchPhase.DeterministicVariant
             && candidate.Loadout.Skills.Any(skill => skill.SkillId == 602)
             && candidate.Loadout.Skills.All(skill => skill.SkillId != 686));
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            result,
+            fixture.Player);
+        Assert.Contains(
+            selection.Result.Deviations,
+            deviation => deviation.Kind
+                    == CompleteLoadoutDeviationKind.Replacement
+                && deviation.ReasonCode
+                    == "TACTICAL_ROLE_PURPOSE_REPLACEMENT");
     }
 
     [Fact]
@@ -767,6 +773,544 @@ public sealed class CompleteLoadoutExactReferenceEvaluatorTests
             CompleteLoadoutSearchTerminationKind.Cancelled,
             result.Coverage.Terminations);
         Assert.True(result.Coverage.ExploredCombinationCount > 0);
+    }
+
+    [Fact]
+    public void Selector_returns_exact_reference_with_one_mapping_per_item()
+    {
+        var fixture = Fixture();
+        var search = Search(fixture);
+
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            search,
+            fixture.Player);
+
+        Assert.Equal(
+            CompleteLoadoutSelectionMode.ExactReference,
+            selection.Result.SelectionMode);
+        Assert.Equal(
+            fixture.Reference.Items.Length,
+            selection.Result.Deviations.Length);
+        Assert.All(selection.Result.Deviations, deviation =>
+            Assert.Equal(
+                CompleteLoadoutDeviationKind.ExactMatch,
+                deviation.Kind));
+        Assert.Equal(
+            selection.SelectedCandidateFingerprint,
+            selection.CandidateRanks[0].CandidateFingerprint);
+        Assert.False(selection.IsClosestFoundWithinBounds);
+    }
+
+    [Fact]
+    public void Exact_selection_can_require_verified_manual_preparation()
+    {
+        var skills = DefaultSkills().ToArray();
+        skills[1] = Skill(
+            101,
+            SkillCategory.Attack,
+            direction: null,
+            breakthrough: new BreakthroughDirectionAvailability(
+                false,
+                true,
+                [PracticeDirection.Reverse]));
+        var fixture = Fixture(
+            skills,
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [101] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            });
+
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            Search(fixture),
+            fixture.Player);
+
+        Assert.Equal(
+            CompleteLoadoutSelectionMode.ExactReference,
+            selection.Result.SelectionMode);
+        Assert.Equal(
+            CompleteLoadoutExecutionReadinessState
+                .FeasibleAfterManualPreparation,
+            selection.Result.ExecutionReadiness.State);
+    }
+
+    [Fact]
+    public void Selector_prefers_identity_direction_change_over_replacement()
+    {
+        var skills = DefaultSkills().Append(
+            Skill(105, SkillCategory.Attack));
+        var fixture = Fixture(
+            skills,
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [101] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            });
+
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            Search(fixture),
+            fixture.Player);
+
+        Assert.Equal(
+            CompleteLoadoutSelectionMode.ClosestFeasible,
+            selection.Result.SelectionMode);
+        Assert.Contains(
+            selection.Result.SelectedLoadout!.Skills,
+            skill => skill.SkillId == 101
+                && skill.Direction == PracticeDirection.Direct);
+        Assert.Contains(
+            selection.Result.Deviations,
+            deviation => deviation.Kind
+                == CompleteLoadoutDeviationKind.DirectionChange
+                && deviation.ReferenceItem?.SkillId == 101);
+        Assert.DoesNotContain(
+            selection.Result.Deviations,
+            deviation => deviation.Kind
+                == CompleteLoadoutDeviationKind.Replacement
+                && deviation.ReferenceItem?.SkillId == 101);
+    }
+
+    [Fact]
+    public void Selector_uses_current_change_count_only_after_parity_ties()
+    {
+        var contribution = new SkillSlotContribution(1, 1, 1, 1, 0);
+        var skills = DefaultSkills().ToArray();
+        skills[0] = Skill(
+            100,
+            SkillCategory.Neigong,
+            direction: null,
+            breakthrough: new BreakthroughDirectionAvailability(
+                isBrokenOut: false,
+                canBreakthroughNow: false,
+                availableDirections: []),
+            contribution: contribution);
+        var learned = skills
+            .Append(Skill(
+                105,
+                SkillCategory.Neigong,
+                contribution: contribution))
+            .Append(Skill(
+                106,
+                SkillCategory.Neigong,
+                contribution: contribution))
+            .ToArray();
+        var fixture = Fixture(
+            learned,
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [100] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            },
+            equippedSkillIds: [101, 102, 103, 104, 106]);
+
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            Search(fixture),
+            fixture.Player);
+
+        Assert.Contains(
+            selection.Result.SelectedLoadout!.Skills,
+            skill => skill.SkillId == 106);
+        Assert.DoesNotContain(
+            selection.Result.SelectedLoadout.Skills,
+            skill => skill.SkillId is 100 or 105);
+        Assert.Equal(0, selection.CandidateRanks[0].ManualChangeCount);
+        Assert.All(selection.CandidateRanks, rank =>
+            Assert.Equal(0, rank.VerifiedMarginalCapacityValue));
+    }
+
+    [Fact]
+    public void Selector_explains_budget_and_universal_changes()
+    {
+        var fixture = Fixture(
+            universal: new GenericSlotAllocation(1, 1, 0, 0, 0));
+        var categories = fixture.Reference.Categories.Select(objective =>
+            objective.Category == SkillCategory.Attack
+                ? new CompleteLoadoutCategoryObjective(
+                    objective.Category,
+                    objective.Requirement,
+                    objective.Items,
+                    CompleteLoadoutBudgetTarget.Known(
+                        objective.DisplayedBudget.Used!.Value,
+                        objective.DisplayedBudget.Capacity!.Value + 1))
+                : objective);
+        var reference = new CompleteLoadoutReference(
+            fixture.Reference.Source,
+            fixture.Reference.PreparationHorizon,
+            categories,
+            CompleteLoadoutUniversalTarget.Known(
+                new GenericSlotAllocation(1, 0, 0, 1, 0)));
+        fixture = fixture with { Reference = reference };
+
+        var selection = CompleteLoadoutSelector.Select(
+            reference,
+            Search(fixture),
+            fixture.Player);
+
+        Assert.Equal(
+            CompleteLoadoutSelectionMode.ClosestFeasible,
+            selection.Result.SelectionMode);
+        Assert.Contains(
+            selection.Result.Deviations,
+            deviation => deviation.Kind
+                    == CompleteLoadoutDeviationKind.CategoryCapacityChange
+                && deviation.Category == SkillCategory.Attack);
+        Assert.Contains(
+            selection.Result.Deviations,
+            deviation => deviation.Kind
+                == CompleteLoadoutDeviationKind.UniversalAllocationChange);
+    }
+
+    [Fact]
+    public void Selector_labels_bounded_closest_result()
+    {
+        var fixture = Fixture(
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [101] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            });
+        var search = Search(
+            fixture,
+            new CompleteLoadoutSearchBounds(
+                maximumOptions: 1,
+                maximumExploredCombinations: 1));
+
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            search,
+            fixture.Player);
+
+        Assert.Equal(
+            CompleteLoadoutSelectionMode.ClosestFeasible,
+            selection.Result.SelectionMode);
+        Assert.True(selection.IsClosestFoundWithinBounds);
+        Assert.False(selection.Result.SearchCompleteness.IsExhaustive);
+    }
+
+    [Fact]
+    public void Selector_reports_earliest_invariant_when_none_is_feasible()
+    {
+        var skills = DefaultSkills().ToArray();
+        skills[1] = Skill(
+            101,
+            SkillCategory.Attack,
+            direction: null,
+            breakthrough: new BreakthroughDirectionAvailability(
+                isBrokenOut: false,
+                canBreakthroughNow: false,
+                availableDirections: []));
+        var fixture = Fixture(
+            skills,
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [101] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            });
+
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            Search(fixture),
+            fixture.Player);
+
+        Assert.Equal(
+            CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout,
+            selection.Result.SelectionMode);
+        Assert.Null(selection.Result.SelectedLoadout);
+        Assert.NotNull(selection.EarliestFailedInvariantCode);
+        Assert.Single(selection.Result.Deviations);
+        Assert.Null(selection.Result.Deviations[0].SelectedSkill);
+    }
+
+    [Fact]
+    public void Selector_reports_search_limit_when_exact_never_started()
+    {
+        var fixture = Fixture();
+
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            SearchCancelled(fixture),
+            fixture.Player);
+
+        Assert.Equal(
+            CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout,
+            selection.Result.SelectionMode);
+        Assert.Equal(
+            "EXACT_REFERENCE_CANCELLED",
+            selection.EarliestFailedInvariantCode);
+        Assert.Equal(
+            CompleteLoadoutSearchCompletenessState.Cancelled,
+            selection.Result.SearchCompleteness.State);
+    }
+
+    [Fact]
+    public void Selector_prefers_ready_now_before_late_manual_change_savings()
+    {
+        var contribution = new SkillSlotContribution(1, 0, 0, 0, 0);
+        var skills = DefaultSkills().ToArray();
+        skills[0] = Skill(
+            100,
+            SkillCategory.Neigong,
+            direction: null,
+            breakthrough: new BreakthroughDirectionAvailability(
+                false,
+                false,
+                []),
+            contribution: contribution);
+        var learned = skills
+            .Append(Skill(
+                105,
+                SkillCategory.Neigong,
+                contribution: contribution))
+            .Append(Skill(
+                106,
+                SkillCategory.Neigong,
+                direction: null,
+                breakthrough: new BreakthroughDirectionAvailability(
+                    false,
+                    true,
+                    [PracticeDirection.Direct]),
+                contribution: contribution));
+        var fixture = Fixture(
+            learned,
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [100] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            },
+            equippedSkillIds: [101, 102, 103, 104, 106]);
+        var search = Search(fixture);
+
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            search,
+            fixture.Player);
+
+        Assert.Contains(
+            selection.Result.SelectedLoadout!.Skills,
+            skill => skill.SkillId == 105);
+        var ready = search.Candidates.Single(candidate =>
+            candidate.Loadout.Skills.Any(skill => skill.SkillId == 105));
+        var prepared = search.Candidates.Single(candidate =>
+            candidate.Loadout.Skills.Any(skill => skill.SkillId == 106));
+        Assert.Equal(
+            0,
+            selection.CandidateRanks.Single(rank =>
+                rank.CandidateFingerprint == ready.Fingerprint)
+                .ReadinessOrder);
+        Assert.Equal(
+            1,
+            selection.CandidateRanks.Single(rank =>
+                rank.CandidateFingerprint == prepared.Fingerprint)
+                .ReadinessOrder);
+    }
+
+    [Fact]
+    public void Selector_prefers_verified_tactical_value_before_manual_change()
+    {
+        var skills = DefaultSkills().ToArray();
+        skills[1] = Skill(
+            101,
+            SkillCategory.Attack,
+            direction: null,
+            breakthrough: new BreakthroughDirectionAvailability(
+                false,
+                false,
+                []));
+        var learned = skills
+            .Append(Skill(105, SkillCategory.Attack))
+            .Append(Skill(
+                602,
+                SkillCategory.Attack,
+                PracticeDirection.Reverse,
+                reverseEffectId: 1062));
+        var fixture = Fixture(
+            learned,
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [101] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            },
+            observation: CurrentObservation(
+                weapons: [9],
+                resources: SufficientResources(),
+                manualConditions: ["USABLE_BLADE_TRICKS"]),
+            equippedSkillIds: [100, 102, 103, 104, 105],
+            ruleSet: VerifiedTacticalCombatRuleSets.CurrentLaterMagicSound);
+
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            Search(fixture),
+            fixture.Player);
+
+        Assert.Contains(
+            selection.Result.SelectedLoadout!.Skills,
+            skill => skill.SkillId == 602);
+        Assert.DoesNotContain(
+            selection.Result.SelectedLoadout.Skills,
+            skill => skill.SkillId == 105);
+        Assert.True(
+            selection.CandidateRanks[0].VerifiedDistinctTacticalRoleCount > 0);
+        Assert.True(selection.CandidateRanks[0].ManualChangeCount > 0);
+        Assert.Contains(
+            selection.Result.Deviations,
+            deviation => deviation.Kind
+                    == CompleteLoadoutDeviationKind.Replacement
+                && deviation.ReasonCode == "CATEGORY_REPLACEMENT");
+    }
+
+    [Fact]
+    public void Selector_uses_semantic_identity_as_final_tie_break()
+    {
+        var contribution = new SkillSlotContribution(1, 0, 0, 0, 0);
+        var skills = DefaultSkills().ToArray();
+        skills[0] = Skill(
+            100,
+            SkillCategory.Neigong,
+            direction: null,
+            breakthrough: new BreakthroughDirectionAvailability(
+                false,
+                false,
+                []),
+            contribution: contribution);
+        var learned = skills
+            .Append(Skill(
+                105,
+                SkillCategory.Neigong,
+                contribution: contribution))
+            .Append(Skill(
+                106,
+                SkillCategory.Neigong,
+                contribution: contribution));
+        var fixture = Fixture(
+            learned,
+            directionOverrides: new Dictionary<int,
+                CompleteLoadoutDirectionRequirement>
+            {
+                [100] = CompleteLoadoutDirectionRequirement.Exact(
+                    PracticeDirection.Reverse)
+            },
+            equippedSkillIds: [101, 102, 103, 104]);
+        var search = Search(fixture);
+
+        var selection = CompleteLoadoutSelector.Select(
+            fixture.Reference,
+            search,
+            fixture.Player);
+
+        var tied = search.Candidates.Where(candidate =>
+                candidate.Loadout.Skills.Any(skill =>
+                    skill.SkillId is 105 or 106))
+            .Select(candidate => candidate.Loadout.Fingerprint)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        Assert.Equal(2, tied.Length);
+        Assert.Equal(
+            tied[0],
+            selection.Result.SelectedLoadout!.Fingerprint);
+    }
+
+    [Fact]
+    public void Selector_emits_omission_and_budget_deviation_for_missing_item()
+    {
+        var skills = DefaultSkills().Append(Skill(
+            105,
+            SkillCategory.Attack,
+            direction: null,
+            breakthrough: new BreakthroughDirectionAvailability(
+                false,
+                false,
+                []))).ToArray();
+        var fixture = Fixture(skills);
+        var attack = fixture.Reference[SkillCategory.Attack];
+        var missing = new CompleteLoadoutReferenceItem(
+            105,
+            SkillCategory.Attack,
+            CompleteLoadoutDirectionRequirement.Exact(
+                PracticeDirection.Reverse),
+            CompleteLoadoutEffectiveCostExpectation.Known(1),
+            [CompleteLoadoutRoleIntent.ReferenceParityOnly(
+                "REFERENCE_PARITY")]);
+        var categories = fixture.Reference.Categories.Select(objective =>
+            objective.Category == SkillCategory.Attack
+                ? new CompleteLoadoutCategoryObjective(
+                    SkillCategory.Attack,
+                    CompleteLoadoutCategoryRequirement.Required,
+                    attack.Items.Append(missing),
+                    CompleteLoadoutBudgetTarget.Known(2, 2))
+                : objective);
+        var reference = new CompleteLoadoutReference(
+            fixture.Reference.Source,
+            fixture.Reference.PreparationHorizon,
+            categories,
+            fixture.Reference.UniversalTarget);
+        fixture = fixture with { Reference = reference };
+
+        var selection = CompleteLoadoutSelector.Select(
+            reference,
+            Search(fixture),
+            fixture.Player);
+
+        Assert.Contains(
+            selection.Result.Deviations,
+            deviation => deviation.Kind
+                    == CompleteLoadoutDeviationKind.Omission
+                && deviation.ReferenceItem?.SkillId == 105);
+        Assert.Contains(
+            selection.Result.Deviations,
+            deviation => deviation.Kind
+                    == CompleteLoadoutDeviationKind.CategoryCapacityChange
+                && deviation.Category == SkillCategory.Attack);
+    }
+
+    [Fact]
+    public void Selector_explains_every_selected_extra_in_bounded_candidate()
+    {
+        var fixture = Fixture(DefaultSkills().Append(
+            Skill(105, SkillCategory.Assistance)));
+        var categories = fixture.Reference.Categories.Select(objective =>
+            objective.Category == SkillCategory.Attack
+                ? new CompleteLoadoutCategoryObjective(
+                    objective.Category,
+                    objective.Requirement,
+                    objective.Items,
+                    CompleteLoadoutBudgetTarget.Known(
+                        objective.DisplayedBudget.Used!.Value,
+                        objective.DisplayedBudget.Capacity!.Value + 1))
+                : objective);
+        var reference = new CompleteLoadoutReference(
+            fixture.Reference.Source,
+            fixture.Reference.PreparationHorizon,
+            categories,
+            fixture.Reference.UniversalTarget);
+        fixture = fixture with { Reference = reference };
+        var search = Search(
+            fixture,
+            new CompleteLoadoutSearchBounds(
+                maximumExploredCombinations: 1));
+
+        var selection = CompleteLoadoutSelector.Select(
+            reference,
+            search,
+            fixture.Player);
+
+        Assert.Contains(
+            selection.Result.Deviations,
+            deviation => deviation.Kind
+                    == CompleteLoadoutDeviationKind.SelectedExtra
+                && deviation.SelectedSkill?.SkillId == 105
+                && deviation.ReasonCode == "SELECTED_RETAINED_EXTRA");
+        Assert.True(selection.IsClosestFoundWithinBounds);
     }
 
     private static void AssertExecutionRequirementStatus(

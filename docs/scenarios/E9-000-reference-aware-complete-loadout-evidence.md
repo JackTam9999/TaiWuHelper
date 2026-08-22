@@ -287,6 +287,29 @@ already supplied as a coherent snapshot. Repeated stable input produces the
 same candidate fingerprints, phase order, pruning evidence, coverage
 fingerprint, and result fingerprint.
 
+## E9-005 selection and deviation evidence
+
+Selection consumes only E9-004 retained complete candidates. Hard feasibility
+and mandatory counter coverage are therefore prerequisites, not scores. The
+implemented rank then compares exact identity/direction parity, a typed
+deviation vector, readiness, distinct verified tactical roles, verified
+marginal capacity, manual changes, and stable identity in that order.
+
+The golden exact fixture returns `ExactReference` with one `ExactMatch` for
+each reference item. Direction, replacement, omission, extra, category-budget,
+and universal-allocation fixtures each retain their typed reason. A current
+retained identity wins only when all earlier parity, severity, readiness, and
+tactical fields tie. A ready-now candidate beats a preparation-dependent peer,
+and a version-matched tactical role beats an otherwise tied retained filler.
+Unused capacity remains neutral because no marginal-role or reserve proof is
+present.
+
+A bounded closest fixture returns `ClosestFeasible` together with
+`IsClosestFoundWithinBounds`; it never claims global optimality. A fixture with
+no feasible Attack identity returns `NoFeasibleCompleteLoadout`, no selected
+skills or effects, and the first failed direction invariant with its original
+evidence.
+
 ## Source precedence and conflict rules
 
 1. A clear current-screen observation controls displayed current values.

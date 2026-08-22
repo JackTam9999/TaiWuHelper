@@ -443,7 +443,7 @@ reference variants before general discovery bounds.
 
 ### E9-005 — Select exact reference or the closest feasible complete loadout
 
-**Status:** Planned
+**Status:** Complete
 
 **Priority:** P0
 
@@ -458,40 +458,41 @@ feasible candidates.
 
 #### Acceptance criteria
 
-- [ ] Hard feasibility is the first comparison stage and cannot be represented
+- [x] Hard feasibility is the first comparison stage and cannot be represented
       as a weighted penalty.
-- [ ] The requested preparation horizon is a hard feasibility boundary;
+- [x] The requested preparation horizon is a hard feasibility boundary;
       readiness is then reported independently for accepted candidates.
-- [ ] Mandatory verified target-counter invariants are the second stage and
+- [x] Mandatory verified target-counter invariants are the second stage and
       cannot be traded for parity or slot use.
-- [ ] Exact skill-and-direction matches outrank non-exact variants after the
+- [x] Exact skill-and-direction matches outrank non-exact variants after the
       first two stages.
-- [ ] Deviation severity is typed and ordered; it is not inferred from display
+- [x] Deviation severity is typed and ordered; it is not inferred from display
       text or one opaque total score.
-- [ ] Verified execution reliability and non-duplicate tactical value affect
+- [x] Verified execution reliability and non-duplicate tactical value affect
       selection only after feasibility and reference parity stages.
-- [ ] Capacity receives positive value only for a verified marginal role or a
+- [x] Capacity receives positive value only for a verified marginal role or a
       documented reserve; unsupported filler is never rewarded.
-- [ ] Current-loadout change count is a late tie-break rather than the primary
+- [x] Current-loadout change count is a late tie-break rather than the primary
       inner-power objective.
-- [ ] Stable semantic identity is the final tie-break.
-- [ ] Exact selection requires every reference item, direction, cost, budget,
+- [x] Stable semantic identity is the final tie-break.
+- [x] Exact selection requires every reference item, direction, cost, budget,
       and required allocation to match within the requested preparation
       horizon; `ExactReference` does not by itself imply `ReadyNow`.
-- [ ] Closest-feasible selection produces one deviation for every non-exact
+- [x] Closest-feasible selection produces one deviation for every non-exact
       reference item or budget and one reason for every selected extra.
-- [ ] No-feasible selection identifies the earliest failed invariant and the
+- [x] No-feasible selection identifies the earliest failed invariant and the
       relevant evidence or search limit without inventing a partial loadout.
-- [ ] A truncated result is labelled `closest found within bounds`, not
+- [x] A truncated result is labelled `closest found within bounds`, not
       globally closest or optimal.
-- [ ] Unit tests cover each lexicographic stage, exact ties, exact selection,
+- [x] Unit tests cover each lexicographic stage, exact ties, exact selection,
       substitutions, omissions, extras, budget deviations, truncation, and
       no-feasible behavior.
 
-#### Planned evidence
+#### Evidence
 
+- [Reference-aware complete-loadout selection](../../architecture/REFERENCE-AWARE-COMPLETE-LOADOUT-SELECTION.md).
 - Focused selector and deviation-compiler tests.
-- Golden reference parity and closest-feasible fixtures.
+- Golden reference parity, closest-feasible, bounded, and no-feasible fixtures.
 
 ## Slice 6: Application and API vertical
 
