@@ -30,8 +30,9 @@ Epic 9 closes that product gap:
 
 ```text
 One immutable player, target, observation, and catalogue snapshot
+    -> snapshot-version rule and reference registry resolution
     -> complete displayed slot-budget observation
-    -> typed full-loadout reference objective
+    -> typed, bounded full-loadout reference objective and preparation horizon
     -> exact hard-feasibility evaluation
     -> bounded reference-aware complete-loadout search
     -> exact reference or closest feasible result
@@ -54,6 +55,9 @@ loadout:
   them;
 - tactical selection optimizes verified threat coverage and execution, not
   explicit similarity to a supplied complete reference configuration;
+- the current API request mapper selects the historical magic-sound goal set
+  before the request snapshot version is resolved, so it cannot reliably choose
+  the current-version rule and reference registry;
 - the legacy inner-power optimizer prioritizes retained current skills, change
   count, skill count, and remaining capacity rather than the reference's
   category contributions and combat purpose;
@@ -100,30 +104,34 @@ alignment may be impossible.
 
 ## Goals
 
-1. Capture the complete current-screen slot budget as first-class observation
+1. Resolve the tactical rule set and versioned reference registry from the
+   immutable snapshot version rather than an API hard-coded historical goal.
+2. Capture the complete current-screen slot budget as first-class observation
    evidence, including used values, caps, generic allocation, provenance, and
    unavailable states.
-2. Define a complete reference-loadout objective across all five categories,
-   exact directions, effective costs, roles, universal-slot allocation, and
-   stable semantic identity.
-3. Evaluate the exact reference before generalized search and retain every hard
+3. Define a bounded complete reference-loadout objective across all five
+   categories, exact directions, effective costs, roles, universal-slot
+   allocation, preparation horizon, and stable semantic identity.
+4. Evaluate the exact reference before generalized search and retain every hard
    feasibility result, including unknown and conflicting evidence.
-4. Preserve all Epic 8 ownership, mastery, breakthrough, direction, raw-effect,
+5. Preserve all Epic 8 ownership, mastery, breakthrough, direction, raw-effect,
    backlash, active-role, inner-power, combat-requirement, effective-cost,
    category-capacity, and universal-slot gates.
-5. Select the closest feasible complete loadout using a disclosed deterministic
+6. Admit every feasible reference item as a bounded parity candidate even when
+   it has no tactical role, without inventing combat value for it.
+7. Select the closest feasible complete loadout using a disclosed deterministic
    order that cannot trade hard feasibility for visual similarity.
-6. Make inner-power selection target-aware and reference-aware, including its
+8. Make inner-power selection target-aware and reference-aware, including its
    category contributions and universal slots, rather than minimizing changes
    in isolation.
-7. Guarantee cross-category coherence: the inner-power set, derived capacities,
+9. Guarantee cross-category coherence: the inner-power set, derived capacities,
    universal allocation, selected skills, tactical plan, comparison, and manual
    steps all describe the same loadout.
-8. Replace dual visible recommendations with one authoritative complete result;
+10. Replace dual visible recommendations with one authoritative complete result;
    keep legacy output only as explicitly labelled diagnostics during migration.
-9. Explain exact matches, substitutions, omissions, direction changes, cost
+11. Explain exact matches, substitutions, omissions, direction changes, cost
    changes, capacity differences, and bounded-search limitations bilingually.
-10. Verify the full Domain, Application, API, UI, localization, accessibility,
+12. Verify the full Domain, Application, API, UI, localization, accessibility,
     safety, performance, and representative current-version vertical.
 
 ## Non-goals
@@ -151,12 +159,36 @@ The requested full loadout is a first-class candidate and must be evaluated
 before bounded discovery. Its presence cannot prove that the character owns,
 has mastered, can direct, can afford, or can execute any skill.
 
+### Snapshot version selects rules before goals
+
+The Application workflow reads one immutable snapshot, then resolves the exact
+supported tactical rule set and full-loadout reference registry for that
+snapshot version. An API default, localized target name, or historical goal set
+cannot select current-version mechanics before that resolution.
+
 ### Hard feasibility precedes reference similarity
 
 Reference similarity is a ranking objective only among feasible candidates. A
-score cannot compensate for an unavailable Reverse direction, incomplete
-breakthrough, current inner-power backlash, missing weapon or trick, active-role
-conflict, unknown effective cost, or exceeded capacity.
+score cannot compensate for an unavailable Reverse direction, a breakthrough
+outside the requested preparation horizon, current inner-power backlash,
+missing weapon or trick, active-role conflict, unknown effective cost, or
+exceeded capacity.
+
+### Unknown requirements are not confirmed absence
+
+Unavailable or conflicting weapon, trick, distance, resource, active-role, or
+other requirement evidence remains typed through feasibility. It is never
+converted to an empty collection and then reported as a confirmed unmet
+requirement.
+
+### Preparation readiness is separate from feasibility
+
+`ReadyNow` means the current snapshot already proves that the selected skill
+direction and effect can be used. `FeasibleAfterManualPreparation` is permitted
+only when current evidence proves every required manual step, such as an
+immediately available breakthrough into the requested direction. The effect is
+not counted as current strength before those steps are completed. Missing future
+book pages or an unverified target direction remain infeasible or unknown.
 
 ### Complete means all five categories from one result
 
@@ -182,7 +214,16 @@ reduce changes, or compared without recomputing the complete loadout.
 
 Every reference skill maps to an exact match, direction change, replacement,
 omission, or unresolved state. Every selected extra skill maps to a verified
-purpose. Aggregate similarity never replaces item-level reasons.
+tactical purpose or typed contribution-equivalent reason. Aggregate similarity
+never replaces item-level reasons.
+
+### Reference membership is a bounded admission path
+
+Every feasible reference item may enter parity search even when it has no
+target tactical role. Only verified identity, cost, slot contribution,
+compatibility, and other typed facts may give that item parity or capacity
+value; it receives no invented threat coverage. A replacement must have a
+verified role-equivalent purpose or a typed contribution-equivalent reason.
 
 ### One result is authoritative
 
@@ -194,7 +235,9 @@ second peer answer.
 ### Search is bounded without hiding the reference
 
 The exact reference and deterministic mandatory variants are evaluated outside
-general combination truncation. All remaining option, combination, elapsed,
+general combination truncation, but never outside resource bounds. Reference
+item count, deterministic variant count, total elapsed work, and cancellation
+apply before and during general search. All option, combination, elapsed,
 result, and cancellation bounds are disclosed. A truncated search cannot claim
 that the returned candidate is globally closest.
 
@@ -218,7 +261,8 @@ unavailable; source conflicts remain explicit.
 
 A user-selected or scenario-provided immutable objective containing expected
 skills, directions, costs, category membership, role intent, capacity targets,
-universal allocation, evidence, and stable identity. It is not an assertion of
+universal allocation, preparation horizon, evidence, and stable identity. It is
+validated against explicit reference-size bounds and is not an assertion of
 current feasibility.
 
 ### Reference feasibility result
@@ -226,6 +270,14 @@ current feasibility.
 The exact reference evaluated through every hard gate from one evidence
 snapshot. Each skill and coupled category constraint produces satisfied,
 unsatisfied, unknown, unsupported, or conflicting status with typed evidence.
+
+### Execution readiness
+
+- `ReadyNow`: every selected current effect and execution condition is already
+  established by the request snapshot.
+- `FeasibleAfterManualPreparation`: every missing current condition has a
+  verified, finite manual step available now; those effects remain inactive
+  until the steps are completed.
 
 ### Complete selected loadout
 
@@ -244,7 +296,8 @@ capacity, and unresolved evidence.
 ### Selection mode
 
 - `ExactReference`: every requested item, direction, effective cost, capacity,
-  and required allocation is feasible and selected.
+  and required allocation is feasible within the requested preparation horizon
+  and selected; execution readiness is reported separately.
 - `ClosestFeasible`: at least one requested fact cannot be selected; deviations
   and the search-completeness state are mandatory.
 - `NoFeasibleCompleteLoadout`: no complete candidate satisfies the hard gates
@@ -292,6 +345,15 @@ The source evidence currently establishes these important boundaries:
   `+7`, 奇竅 `+0`, and universal `+5` before other observed modifiers;
 - any additional observed universal or category modifier must retain its own
   provenance instead of being attributed to a guessed source;
+- the all-conditions-satisfied golden reference defines universal allocation of
+  摧破 `+2`, 輕靈 `+4`, 護體 `+0`, and 奇竅 `+2`, for a generated total of
+  `8` and unallocated total of `0`;
+- the current evidence proves the displayed caps and unallocated `0`, but does
+  not prove whether the remaining difference beyond the six inner powers'
+  verified universal `+5` comes from additional universal slots,
+  category-specific modifiers, or both, so the current-evidence case cannot
+  claim `ExactReference` until those sources and allocations have typed
+  provenance;
 - the latest verified player evidence does not currently establish usable
   Reverse 老君拂塵功 or Reverse 即身成佛; and
 - current inner-power backlash can make an otherwise learned active skill
@@ -299,10 +361,14 @@ The source evidence currently establishes these important boundaries:
 
 Therefore the exact reference succeeds only when the request snapshot proves
 all required directions, breakthroughs, effects, execution conditions, costs,
-and budgets. Otherwise the expected outcome is `ClosestFeasible` with explicit
-substitutions. For example, unavailable Reverse 老君拂塵功 must not silently
-become its Direct direction or retain its Reverse effect; the result must state
-the unavailable direction and identify the selected recovery substitute.
+and budgets within the requested preparation horizon. A verified manual
+breakthrough may yield `ExactReference` with
+`FeasibleAfterManualPreparation`, but its effect remains unavailable until the
+step completes. Otherwise the expected outcome is `ClosestFeasible` with
+explicit substitutions. For example, unavailable Reverse 老君拂塵功 must not
+silently become its Direct direction or retain its Reverse effect; the result
+must state the unavailable direction and identify the selected recovery
+substitute.
 
 ## Functional scope
 
@@ -317,22 +383,25 @@ introducing a UI-only representation.
 
 Add presentation-neutral Domain and API contracts for complete reference
 categories, skill directions, effective costs, role intents, capacity targets,
-universal allocation, evidence, validation, canonical ordering, and stable
-fingerprints.
+universal allocation, preparation horizon, evidence, validation, canonical
+ordering, and stable fingerprints.
 
 ### 3. Exact feasibility and deviations
 
 Evaluate the exact reference through the established feasibility services and
 return item-level and coupled-budget results. Do not duplicate direction,
 breakthrough, backlash, requirement, effective-cost, or capacity logic in the
-UI or a parallel optimizer.
+UI or a parallel optimizer. Add the typed adapter required to preserve unknown
+and conflicting requirement evidence instead of converting it to empty sets.
 
 ### 4. Coupled complete-loadout search
 
 Search inner-power choices and downstream categories as one bounded problem.
 Evaluate the exact reference first, then deterministic mandatory variants, then
-general feasible combinations. Preserve target-aware pruning and all search
-coverage diagnostics.
+general feasible combinations. The candidate universe includes feasible
+reference items for parity even without a tactical role, plus learned skills
+with exact verified roles for tactical substitution. Preserve target-aware
+pruning and all search coverage diagnostics.
 
 ### 5. Reference-aware selection
 
@@ -346,7 +415,9 @@ role supports it.
 Produce one response containing the current loadout, reference objective,
 reference feasibility, authoritative selected complete loadout, tactical plan,
 deviations, comparison, manual changes, evidence, and search diagnostics from
-one immutable snapshot.
+one immutable snapshot. Resolve the supported tactical rule and reference
+registry after reading that snapshot; the API cannot hard-code the historical
+magic-sound goals.
 
 ### 7. Unified bilingual UI
 
@@ -365,6 +436,8 @@ manual bilingual wide and narrow review.
 ## User-visible states
 
 - complete displayed budgets confirmed, conflicting, or unavailable;
+- snapshot version supported with a matching rule and reference registry, or
+  explicitly unsupported;
 - reference absent, valid, invalid, incomplete, or version unsupported;
 - exact reference feasible and selected;
 - exact reference infeasible with one or more typed hard-gate failures;
@@ -375,6 +448,7 @@ manual bilingual wide and narrow review.
   or unresolved;
 - category exact, under target, over target, capacity conflict, or unavailable;
 - universal allocation exact, changed, conflicting, or unavailable;
+- selected loadout ready now or feasible after verified manual preparation;
 - legacy diagnostic available or unavailable; and
 - request cancelled or source changed without publishing a mixed result.
 
@@ -385,13 +459,22 @@ manual bilingual wide and narrow review.
 - [ ] Missing, stale, unsupported, and conflicting budget facts remain explicit
       and never become inferred satisfied capacity.
 - [ ] A complete reference objective has immutable typed contracts, validation,
-      canonical ordering, provenance, and stable fingerprints.
+      preparation horizon, size bounds, canonical ordering, provenance, and
+      stable fingerprints.
+- [ ] The immutable snapshot version selects the tactical rule and reference
+      registry; the API does not hard-code historical magic-sound goals.
 - [ ] The exact reference is evaluated before generalized bounded search.
 - [ ] Every reference skill passes the same ownership, mastery, breakthrough,
       direction, raw-effect, backlash, active-role, inner-power, requirement,
       cost, category-capacity, and universal-slot gates as any other candidate.
 - [ ] Inner-power selection and its downstream capacities are solved as one
       coherent loadout problem.
+- [ ] Every feasible reference item has a bounded parity admission path even
+      without a tactical role, while only verified typed facts give it value.
+- [ ] Unknown or conflicting requirement evidence remains distinct from
+      confirmed absence throughout feasibility and search.
+- [ ] Ready-now and feasible-after-manual-preparation results remain distinct;
+      an uncompleted effect is never counted as current strength.
 - [ ] `ExactReference`, `ClosestFeasible`, and
       `NoFeasibleCompleteLoadout` have typed, deterministic semantics.
 - [ ] Every changed or missing reference item and every selected extra has an
@@ -399,7 +482,9 @@ manual bilingual wide and narrow review.
 - [ ] Mandatory verified tactical invariants cannot be traded for reference
       similarity or fewer manual changes.
 - [ ] The exact reference and deterministic mandatory variants are evaluated
-      independently of general option and combination truncation.
+      independently of general option and combination truncation but remain
+      subject to reference-size, variant-count, elapsed, and cancellation
+      bounds.
 - [ ] Search diagnostics disclose completeness, pruning, option, exploration,
       elapsed, result, and cancellation states without claiming global
       optimality after truncation.
@@ -413,6 +498,9 @@ manual bilingual wide and narrow review.
 - [ ] The motivating reference scenario proves exact-reference behavior when
       all conditions are satisfied and closest-feasible behavior when Reverse
       direction, breakthrough, backlash, or capacity conditions fail.
+- [ ] The exact-reference fixture pins generated universal total, contribution
+      sources, per-category allocation, unallocated amount, and provenance;
+      incomplete current evidence cannot assert an exact match.
 - [ ] Automated and representative verification proves determinism, bounded
       behavior, snapshot coherence, and absolute source non-interference.
 - [ ] No result claims victory probability or introduces game control,
@@ -429,6 +517,11 @@ manual bilingual wide and narrow review.
 | Current-screen caps conflict with an older save | Preserve both sources and apply documented latest-screen precedence |
 | Unknown generic-slot sources are guessed | Retain unattributed observed modifiers with provenance and an unavailable derivation |
 | Search bounds exclude the requested answer | Evaluate the exact reference and mandatory variants before generalized search |
+| Reference pre-search work becomes unbounded | Validate reference size, cap deterministic variants, and apply elapsed and cancellation bounds to all work |
+| Reference-only skills disappear after one failure | Admit feasible reference items for parity without inventing tactical value |
+| Missing weapon or trick data becomes confirmed absence | Preserve typed availability and conflicts through requirement evaluation |
+| API applies historical goals to current data | Resolve rules and references from the immutable snapshot version in Application |
+| Manual breakthrough is treated as current strength or rejected entirely | Report readiness separately and require verified manual preparation steps |
 | A closest result is called globally optimal after truncation | Report bounded completeness and avoid global-optimum wording |
 | UI continues to show two peer recommendations | Establish one authoritative complete result and demote legacy output to diagnostics |
 | Filler skills create unsupported value | Require a verified marginal role or leave capacity explicitly unused |

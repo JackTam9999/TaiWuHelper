@@ -103,10 +103,16 @@ before changing public contracts or ranking behavior.
       it is reused rather than duplicated.
 - [ ] The tactical selected-loadout and legacy recommendation paths are traced
       from one request to their two current visible presentations.
+- [ ] The API's historical magic-sound goal selection is traced separately from
+      the current-version rule set, and the required snapshot-version registry
+      migration is recorded.
 - [ ] The legacy inner-power ordering factors and Epic 8 tactical-selection
       factors are recorded without labelling either as a defect by itself.
 - [ ] The exact current search bounds, truncation semantics, and reference
       evaluation behavior are recorded.
+- [ ] The current admitted tactical-role, equipped-retention, and excluded
+      reference-only candidate paths are recorded before the candidate universe
+      changes.
 - [ ] The motivating five-category reference is represented with stable skill
       IDs, normalized directions, static costs, expected use, displayed caps,
       role intent, and provenance; localized names remain display labels only.
@@ -119,6 +125,19 @@ before changing public contracts or ranking behavior.
       precedence is explicit, including unresolved conflicts.
 - [ ] Inner-power contribution totals and any unattributed observed category or
       universal modifier remain distinct facts.
+- [ ] The exact golden case pins generated universal total `8`, verified or
+      explicitly synthetic fixture contribution-source identities,
+      摧破／輕靈／護體／奇竅 allocation `2/4/0/2`, unallocated `0`, and
+      provenance. Synthetic identities cannot authorize production mechanics;
+      the real current-evidence case cannot assert `ExactReference` while the
+      remaining universal-allocation or category-modifier sources are
+      unavailable.
+- [ ] The first delivery records numeric maximum reference items and
+      deterministic pre-search variants plus total elapsed and cancellation
+      behavior; these limits are justified against the five-category schema.
+- [ ] Readiness evidence distinguishes usable now, immediately achievable by
+      verified manual preparation, unavailable future prerequisites, and
+      unresolved state without counting an uncompleted effect as current.
 - [ ] A sanitized golden scenario supports both an all-conditions-satisfied
       exact-reference case and several hard-gate closest-feasible cases.
 - [ ] The evidence either authorizes E9-001 through E9-008 or narrows the first
@@ -146,8 +165,10 @@ before changing public contracts or ranking behavior.
 
 Extend the current recommendation page so the user can supply or clear the
 displayed current values for all five categories and universal-slot state. The
-complete observation must replace dependent results atomically and remain
-distinguishable from older save-derived or reconstructed values.
+complete observation mapping and existing observation lifecycle remain
+distinguishable from older save-derived or reconstructed values. Full atomic
+replacement of the new reference, deviation, and manual-plan results belongs to
+E9-006 after those results exist.
 
 #### Acceptance criteria
 
@@ -159,8 +180,10 @@ distinguishable from older save-derived or reconstructed values.
 - [ ] Validation rejects negative use, negative cap, use greater than cap,
       invalid category identity, duplicate categories, and inconsistent known
       allocation totals.
-- [ ] Apply and clear actions replace every dependent tactical, reference,
-      comparison, and manual-plan result atomically.
+- [ ] Apply and clear actions atomically replace the observation state and
+      invalidate or recompute the existing tactical and comparison surfaces;
+      this slice does not depend on not-yet-created reference or deviation
+      results.
 - [ ] Observation provenance, capture time, locale-independent numeric values,
       and source fingerprint reach the Application layer.
 - [ ] Clear current-screen evidence outranks an older disk save while both
@@ -197,14 +220,16 @@ mode, search completeness, canonical ordering, and semantic fingerprints.
 
 - [ ] A reference contains all five category objectives, expected skill IDs,
       normalized directions, effective-cost expectations, role intents,
-      displayed capacity targets, and universal allocation when known.
+      displayed capacity targets, universal allocation when known, and an
+      explicit ready-now-only or verified-manual-preparation horizon.
 - [ ] Reference source distinguishes a versioned verified target objective, an
       API request objective, and a sanitized scenario fixture.
 - [ ] Empty optional categories, unknown direction, unknown effective cost, and
       unavailable allocation use typed states rather than sentinel values.
 - [ ] Reference validation rejects unknown category values, duplicate skill or
       category identities, impossible direction values, invalid costs, invalid
-      budgets, and inconsistent allocation totals.
+      budgets, inconsistent allocation totals, and item counts above the
+      configured reference-size limit before any feasibility work begins.
 - [ ] Feasibility statuses distinguish satisfied, unsatisfied, unknown,
       unsupported, and conflicting evidence.
 - [ ] Deviation kinds cover exact match, direction change, replacement,
@@ -213,6 +238,9 @@ mode, search completeness, canonical ordering, and semantic fingerprints.
 - [ ] `ExactReference`, `ClosestFeasible`, and
       `NoFeasibleCompleteLoadout` have validation rules that prevent
       contradictory states.
+- [ ] Execution readiness distinguishes `ReadyNow` and
+      `FeasibleAfterManualPreparation` independently from selection mode and
+      cannot claim current effects before preparation completes.
 - [ ] A complete selected loadout contains inner power, every downstream
       category, derived budgets, universal allocation, active-role choices,
       unused capacity, and tactical-role coverage.
@@ -244,7 +272,9 @@ mode, search completeness, canonical ordering, and semantic fingerprints.
 Resolve every exact reference item against the coherent player, target,
 catalogue, rule, and observation snapshot before generalized candidate search.
 Reuse established feasibility services so a reference does not receive a
-weaker rule set than discovered candidates.
+weaker rule set than discovered candidates. Introduce a typed adapter or shared
+context refactor where the existing validator loses availability or conflict
+state; do not duplicate gate semantics in a reference-only evaluator.
 
 #### Acceptance criteria
 
@@ -256,8 +286,19 @@ weaker rule set than discovered candidates.
       effect, backlash, active role, inner power, weapon, trick, distance,
       resource, effective cost, legendary cost, and category capacity are
       evaluated through shared gates.
-- [ ] A not-yet-completed breakthrough cannot provide its proposed direction or
-      combat effect.
+- [ ] Weapon, trick, distance, resource, and other requirement inputs retain
+      available, unavailable, unsupported, and conflicting state through the
+      coupled validator rather than becoming empty collections.
+- [ ] Confirmed absence produces `unsatisfied`; missing evidence produces
+      `unknown`; unsupported and conflicting evidence retain their own states.
+- [ ] A completed and verified direction may be `ReadyNow`.
+- [ ] A not-yet-completed breakthrough may be
+      `FeasibleAfterManualPreparation` only when the current snapshot proves it
+      is immediately available and the existing read pages can form the exact
+      requested direction; its effect is not counted before the manual step.
+- [ ] A breakthrough that requires future or unread pages, or cannot form the
+      requested direction, remains unsatisfied or unknown and cannot satisfy a
+      tactical invariant.
 - [ ] Direct, Reverse, neutral, and not-yet-broken-through states cannot be
       confused by raw GameData enum values.
 - [ ] An infeasible active pure-element skill remains rejected under current
@@ -274,8 +315,9 @@ weaker rule set than discovered candidates.
 - [ ] Each failure and unresolved check retains typed reason, evidence,
       limitation, and affected reference items.
 - [ ] Unit tests cover exact feasibility, each hard-gate rejection, unknowns,
-      conflicts, direction normalization, active-role boundaries, and capacity
-      coupling.
+      conflicts, confirmed absence versus missing weapon and trick evidence,
+      direction normalization, ready-now and prepared readiness, active-role
+      boundaries, and capacity coupling.
 
 #### Planned evidence
 
@@ -302,9 +344,11 @@ reference variants before general discovery bounds.
 #### Acceptance criteria
 
 - [ ] The exact reference is evaluated first even when it exceeds the general
-      option or combination limits.
+      option or combination limits, provided it passes the independent
+      reference-size limit.
 - [ ] Deterministic single-failure and mandatory-counter reference variants are
-      evaluated before broad combination search.
+      evaluated before broad combination search and stop at the configured
+      variant limit.
 - [ ] Inner-power selection recomputes downstream capacities and universal-slot
       availability for the same candidate.
 - [ ] The existing retention-first inner-power ordering cannot select a set
@@ -312,21 +356,41 @@ reference variants before general discovery bounds.
 - [ ] Inner-power candidates may be compared by exact reference parity,
       verified contribution value, execution compatibility, and manual-change
       cost only after hard feasibility.
-- [ ] Candidate discovery still considers all learned skills with exact
-      version-matched typed roles and reports rejected or unsupported options.
+- [ ] The complete candidate universe is the deterministic union of feasible
+      reference items admitted for parity, learned skills with exact
+      version-matched tactical roles admitted for substitution, and any
+      explicitly retained current-baseline items; the admission reason is
+      returned for each item.
+- [ ] A feasible reference item without a tactical role remains eligible for
+      identity parity and verified cost or slot-contribution value but receives
+      no target-threat coverage or invented combat value.
+- [ ] A tactical replacement requires a version-matched role-equivalent purpose;
+      a contribution-only inner-power replacement requires typed contribution,
+      cost, and compatibility equivalence with an explicit deviation reason.
+- [ ] Current-baseline-only items cannot displace mandatory tactical coverage
+      merely because they reduce the manual-change count.
+- [ ] Candidate discovery still reports rejected and unsupported learned skills
+      outside that union with typed reasons.
 - [ ] Active defense and agility choices remain coupled to their execution
       roles rather than being treated as simultaneous passive totals.
 - [ ] Pruning removes only documented irrelevant or dominated options and
       records per-rule counts and identities.
-- [ ] Option, combination, elapsed, result, and cancellation bounds are stable,
-      configurable, enforced, and returned.
+- [ ] Reference-item, deterministic-variant, option, combination, elapsed,
+      result, and cancellation bounds are stable, configurable, enforced, and
+      returned.
+- [ ] One total elapsed budget and cancellation token cover reference
+      validation, exact evaluation, mandatory variants, discovery, pruning,
+      general search, and selection; being outside combination truncation never
+      means being outside resource bounds.
 - [ ] Complete-search status is false when any relevant bound truncates the
       closest-candidate claim.
 - [ ] Stable input produces stable candidates and ordering regardless of
       dictionary, locale, filesystem, or thread scheduling order.
-- [ ] Unit tests cover exact-reference admission, inner-power coupling,
-      downstream budget recomputation, pruning, all bound types, cancellation,
-      and deterministic order.
+- [ ] Unit tests cover exact-reference admission, reference-only skills,
+      role-equivalent and contribution-equivalent replacements, multiple
+      simultaneous reference failures, inner-power coupling, downstream budget
+      recomputation, pruning, all bound types, cancellation during pre-search
+      and general search, and deterministic order.
 
 #### Planned evidence
 
@@ -354,6 +418,8 @@ feasible candidates.
 
 - [ ] Hard feasibility is the first comparison stage and cannot be represented
       as a weighted penalty.
+- [ ] The requested preparation horizon is a hard feasibility boundary;
+      readiness is then reported independently for accepted candidates.
 - [ ] Mandatory verified target-counter invariants are the second stage and
       cannot be traded for parity or slot use.
 - [ ] Exact skill-and-direction matches outrank non-exact variants after the
@@ -368,7 +434,8 @@ feasible candidates.
       inner-power objective.
 - [ ] Stable semantic identity is the final tie-break.
 - [ ] Exact selection requires every reference item, direction, cost, budget,
-      and required allocation to match.
+      and required allocation to match within the requested preparation
+      horizon; `ExactReference` does not by itself imply `ReadyNow`.
 - [ ] Closest-feasible selection produces one deviation for every non-exact
       reference item or budget and one reason for every selected extra.
 - [ ] No-feasible selection identifies the earliest failed invariant and the
@@ -405,6 +472,11 @@ coherent Application result and typed API response.
 
 - [ ] One use case accepts one immutable request snapshot, optional typed
       reference objective, explicit bounds, policy, locale, and cancellation.
+- [ ] After the immutable snapshot is read, the Application workflow resolves
+      the exact supported tactical rule set, goal set, and reference registry
+      from its source version before reference feasibility or search begins.
+- [ ] The API mapper no longer hard-codes `HistoricalMagicSound` goals or any
+      other historical rule selection before snapshot-version resolution.
 - [ ] A versioned verified target reference can be selected without matching a
       localized target or skill name.
 - [ ] Request-supplied references are validated and cannot define new
@@ -427,7 +499,9 @@ coherent Application result and typed API response.
 - [ ] Existing clients receive an explicit schema transition or compatibility
       path rather than silently changed legacy semantics.
 - [ ] Application and API tests prove parity, cancellation, error mapping,
-      compatibility, one-snapshot reuse, and absence of mutation types.
+      compatibility, one-snapshot reuse, historical-version selection,
+      current-version selection, unsupported-version behavior, absence of
+      API-layer historical defaults, and absence of mutation types.
 
 #### Planned evidence
 
@@ -460,11 +534,16 @@ progressive evidence and legacy diagnostics.
 - [ ] Every category shows requested, current, and selected use and cap where
       available.
 - [ ] Every skill row shows direction, effective cost, match or deviation
-      state, verified role, and concise reason.
+      state, verified tactical role or contribution-only reason, and concise
+      explanation.
+- [ ] Selection mode and execution readiness are displayed separately; a
+      prepared exact reference lists every blocking manual step before showing
+      its effects as available.
 - [ ] Universal generated, allocated, and unallocated states are presented
       without treating zero unallocated as zero generated.
 - [ ] Substitutions and omissions link their reason to the affected reference
-      item; selected extras explain their verified purpose.
+      item; selected extras explain their verified tactical purpose or typed
+      contribution-equivalent reason.
 - [ ] The manual change plan is compiled from the authoritative result and
       contains only information-only player actions.
 - [ ] Tactical timing remains available without appearing as a second loadout
@@ -522,13 +601,31 @@ substitutions without mutating any source.
 - [ ] Architecture tests forbid game/process control, mutable source types,
       screenshot/OCR/upload paths, persistence, and reversed dependencies.
 - [ ] The all-conditions-satisfied fixture selects the exact five-category
-      reference with the expected `6/6`, `9/10`, `7/7`, `8/9`, and `4/4` use.
+      reference with the expected `6/6`, `9/10`, `7/7`, `8/9`, and `4/4` use,
+      generated universal total `8`, allocation `2/4/0/2`, unallocated `0`,
+      and complete contribution-source provenance.
+- [ ] The real current-evidence fixture does not assert `ExactReference` while
+      the remaining universal-allocation or category-modifier sources remain
+      unavailable.
 - [ ] Current-evidence fixtures reject unavailable Reverse 老君拂塵功 and
       Reverse 即身成佛 rather than assuming their effects.
+- [ ] Breakthrough fixtures distinguish ready now, feasible after a currently
+      provable manual breakthrough, unavailable future pages, and unresolved
+      direction without regressing Epic 8 preparation semantics.
 - [ ] Backlash, weapon or trick, active-role, effective-cost, capacity, and
       universal-allocation variants each produce the expected typed deviation.
+- [ ] Missing weapon or trick evidence remains unknown while confirmed absence
+      is unsatisfied in Domain, Application, API, and UI output.
+- [ ] Historical and current-version API fixtures resolve different registered
+      goal and reference sets from their snapshot versions; unsupported versions
+      return a typed result.
+- [ ] Multiple simultaneous reference failures produce deterministic complete
+      deviations and eligible role- or contribution-equivalent substitutions.
 - [ ] Exact reference evaluation remains visible when general search is
       deliberately truncated.
+- [ ] Oversized references and excessive deterministic variants are rejected or
+      truncated by their own disclosed limits, and cancellation interrupts
+      pre-search evaluation as well as general search.
 - [ ] Stable repeated input produces byte-stable semantic output apart from
       explicitly excluded capture and elapsed fields.
 - [ ] Before and after hashes prove saves, game files, catalogues, caches,
