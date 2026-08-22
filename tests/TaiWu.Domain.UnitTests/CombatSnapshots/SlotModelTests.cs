@@ -30,6 +30,17 @@ public sealed class SlotModelTests
     }
 
     [Fact]
+    public void Slot_budget_rejects_unknown_category_and_negative_values()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new SlotBudget((SkillCategory)999, 0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new SlotBudget(SkillCategory.Attack, -1, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new SlotBudget(SkillCategory.Attack, 0, -1));
+    }
+
+    [Fact]
     public void Slot_budget_preserves_unavailable_usage()
     {
         var budget = new SlotBudget(
@@ -53,6 +64,21 @@ public sealed class SlotModelTests
                 new SlotBudget(SkillCategory.Attack, 0, 2),
                 new SlotBudget(SkillCategory.Agility, 0, 2),
                 new SlotBudget(SkillCategory.Defense, 0, 2)
+            ]));
+    }
+
+    [Fact]
+    public void Slot_budget_set_rejects_duplicate_category()
+    {
+        Assert.Throws<ArgumentException>(
+            () => new SlotBudgetSet(
+            [
+                new SlotBudget(SkillCategory.Neigong, 0, 6),
+                new SlotBudget(SkillCategory.Attack, 0, 2),
+                new SlotBudget(SkillCategory.Attack, 0, 2),
+                new SlotBudget(SkillCategory.Agility, 0, 2),
+                new SlotBudget(SkillCategory.Defense, 0, 2),
+                new SlotBudget(SkillCategory.Assistance, 0, 2)
             ]));
     }
 

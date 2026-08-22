@@ -99,78 +99,14 @@
         </div>
     </div>
 
-    <details class="observation-panel">
-        <summary>@T("Optional current-screen observation")</summary>
-        <p>
-            @T("Analysis input only. These values refine this recommendation and are never sent to or applied in the game.")
-        </p>
-        <label class="check-control">
-            <input type="checkbox"
-                   @bind="_form.IncludeObservation"
-                   @bind:after="MarkTacticalDraftStale"
-                   disabled="@(_observationSkills.Count == 0)" />
-            @T("Use selected equipped-skill names")
-        </label>
-
-        @if (_observationSkills.Count == 0)
-        {
-            <p>@T("Get an initial recommendation to load available skill names.")</p>
-        }
-        else if (_form.IncludeObservation)
-        {
-            <div class="observation-grid">
-                @foreach (var group in _observationSkills
-                    .GroupBy(skill => skill.Category)
-                    .OrderBy(group => group.Key))
-                {
-                    <fieldset>
-                        <legend>@CategoryName(group.Key)</legend>
-                        @foreach (var skill in group.OrderBy(skill => skill.Name))
-                        {
-                            <label class="check-control">
-                                <input type="checkbox"
-                                       checked="@_form.EquippedSkillIds.Contains(skill.SkillId)"
-                                       @onchange="() => ToggleObservationSkill(skill.SkillId)" />
-                                @skill.Name
-                            </label>
-                        }
-                    </fieldset>
-                }
-            </div>
-            <div class="generic-grid">
-                <label>
-                    萬用 @T("total")
-                    <input type="number" min="0"
-                           @bind="_form.GenericTotal"
-                           @bind:after="MarkTacticalDraftStale" />
-                </label>
-                <label>
-                    摧破
-                    <input type="number" min="0"
-                           @bind="_form.GenericAttack"
-                           @bind:after="MarkTacticalDraftStale" />
-                </label>
-                <label>
-                    輕靈
-                    <input type="number" min="0"
-                           @bind="_form.GenericAgility"
-                           @bind:after="MarkTacticalDraftStale" />
-                </label>
-                <label>
-                    護體
-                    <input type="number" min="0"
-                           @bind="_form.GenericDefense"
-                           @bind:after="MarkTacticalDraftStale" />
-                </label>
-                <label>
-                    奇竅
-                    <input type="number" min="0"
-                           @bind="_form.GenericAssistance"
-                           @bind:after="MarkTacticalDraftStale" />
-                </label>
-            </div>
-        }
-    </details>
+    <CurrentLoadoutObservationForm State="_currentLoadoutObservation"
+                                   SkillOptions="_observationSkills"
+                                   HasInitialRecommendation="@(_model is not null)"
+                                   Language="Language"
+                                   Busy="IsBusy"
+                                   DraftChanged="MarkTacticalDraftStale"
+                                   ApplyRequested="ApplyCurrentLoadoutObservationAsync"
+                                   ClearRequested="ClearCurrentLoadoutObservationAsync" />
 
     <TargetObservationForm State="_targetObservation"
                            Target="_selectedTarget"
@@ -379,16 +315,20 @@
 @code {
     private readonly RecommendationForm _form = new();
     private readonly List<TargetLookupEntry> _targetMatches = [];
-    private readonly List<ObservationSkillOption> _observationSkills = [];
+    private readonly List<CurrentLoadoutObservationSkillOption>
+        _observationSkills = [];
     private readonly RecommendationSelectionState _selection = new();
     private readonly LoadoutComparisonFilterState _comparisonFilter = new();
     private readonly TargetObservationEditorState _targetObservation = new();
+    private readonly CurrentLoadoutObservationEditorState
+        _currentLoadoutObservation = new();
     private CancellationTokenSource? _searchCancellation;
     private CancellationTokenSource? _recommendationCancellation;
     private string _targetQuery = string.Empty;
     private string _saveFilePath = string.Empty;
     private TargetLookupEntry? _selectedTarget;
     private CombatRecommendationViewModel? _model;
+    private PlayerLoadoutObservation? _appliedCurrentLoadoutObservation;
     private TacticalCombatViewModel? _tacticalModel;
     private TacticalPlanSurfaceState _tacticalSurfaceState =
         TacticalPlanSurfaceState.Unavailable;
@@ -457,7 +397,9 @@
             return;
         }
 
-        await SearchTargetsAsync(selectedCharacterId.Value.ToString());
+        await SearchTargetsAsync(
+            selectedCharacterId.Value.ToString(),
+            preserveCurrentLoadoutObservation: true);
 
         var translatedTarget = _targetMatches.FirstOrDefault(target =>
             target.CharacterId == selectedCharacterId.Value);
@@ -466,7 +408,10 @@
             return;
         }
 
-        SelectTarget(translatedTarget);
+        SelectTarget(
+            translatedTarget,
+            preserveCurrentLoadoutObservation: true);
+
         if (hadRecommendation)
         {
             await GetRecommendationAsync();
@@ -502,7 +447,13 @@
 
     private Task SearchTargetsAsync() => SearchTargetsAsync(_targetQuery);
 
-    private async Task SearchTargetsAsync(string query)
+    private Task SearchTargetsAsync(string query) => SearchTargetsAsync(
+        query,
+        preserveCurrentLoadoutObservation: false);
+
+    private async Task SearchTargetsAsync(
+        string query,
+        bool preserveCurrentLoadoutObservation)
     {
         if (!_configurationValid || string.IsNullOrWhiteSpace(query))
         {
@@ -517,7 +468,10 @@
         _targetMatches.Clear();
         _model = null;
         ResetTacticalResult();
-        ResetObservation();
+        if (!preserveCurrentLoadoutObservation)
+        {
+            ResetObservation();
+        }
         _targetObservation.ResetForTarget();
         _selection.Clear();
         _pageState = RecommendationPageState.Loading(
@@ -570,13 +524,22 @@
         }
     }
 
-    private void SelectTarget(TargetLookupEntry target)
+    private void SelectTarget(TargetLookupEntry target) => SelectTarget(
+        target,
+        preserveCurrentLoadoutObservation: false);
+
+    private void SelectTarget(
+        TargetLookupEntry target,
+        bool preserveCurrentLoadoutObservation)
     {
         _selectedTarget = target;
         _targetQuery = target.DisplayName;
         _model = null;
         ResetTacticalResult();
-        ResetObservation();
+        if (!preserveCurrentLoadoutObservation)
+        {
+            ResetObservation();
+        }
         _targetObservation.ResetForTarget();
         _selection.Clear();
         _lastReadOperation = PageReadOperation.None;
@@ -584,15 +547,28 @@
             target.DisplayName);
     }
 
-    private Task GetRecommendationAsync() => GetRecommendationAsync(
-        preserveClearedTargetObservation: false);
+    private async Task GetRecommendationAsync()
+    {
+        _ = await RecomputeRecommendationAsync(
+            _appliedCurrentLoadoutObservation,
+            preserveClearedTargetObservation: false);
+    }
 
     private async Task GetRecommendationAsync(
         bool preserveClearedTargetObservation)
     {
+        _ = await RecomputeRecommendationAsync(
+            _appliedCurrentLoadoutObservation,
+            preserveClearedTargetObservation);
+    }
+
+    private async Task<bool> RecomputeRecommendationAsync(
+        PlayerLoadoutObservation? currentLoadoutObservation,
+        bool preserveClearedTargetObservation)
+    {
         if (!_configurationValid || _selectedTarget is null)
         {
-            return;
+            return false;
         }
 
         var version = ++_recommendationVersion;
@@ -616,18 +592,17 @@
 
         try
         {
-            var observation = CreateObservation();
             var tactical = await RecommendTacticalCombat.ExecuteAsync(
                 new TacticalPlanningApiRequest().ToApplication(
                     _saveFilePath,
                     _selectedTarget.CharacterId,
                     _form.Policy,
-                    observation,
+                    currentLoadoutObservation,
                     Language),
                 cancellation.Token);
             if (version != _recommendationVersion)
             {
-                return;
+                return false;
             }
 
             var recommendation = tactical.LegacyRecommendation
@@ -645,6 +620,7 @@
             _selection.Load(_model, _form.Policy);
             _pageState =
                 RecommendationPageState.ForRecommendation(_model);
+            return true;
         }
         catch (OperationCanceledException)
         {
@@ -652,6 +628,8 @@
             {
                 _tacticalSurfaceState = TacticalPlanSurfaceState.Cancelled;
             }
+
+            return false;
         }
         catch (Exception exception)
             when (exception is ArgumentException
@@ -664,6 +642,7 @@
             _pageState = RecommendationPageState.Failure(
                 "The recommendation could not be built from the available "
                 + "save data.");
+            return false;
         }
         catch (Exception exception)
         {
@@ -674,6 +653,7 @@
             _pageState = RecommendationPageState.Failure(
                 "An unexpected recommendation read or calculation failure "
                 + "occurred.");
+            return false;
         }
         finally
         {
@@ -682,6 +662,79 @@
                 _isRecommending = false;
             }
         }
+    }
+
+    private async Task ApplyCurrentLoadoutObservationAsync(
+        CurrentScreenLoadoutRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_model is null || _selectedTarget is null)
+        {
+            _currentLoadoutObservation.MarkError(
+                "INITIAL_RECOMMENDATION_REQUIRED");
+            return;
+        }
+
+        if (_model.SaveLastWriteTimeUtc.HasValue
+            && request.ObservedAt
+                <= _model.SaveLastWriteTimeUtc.Value)
+        {
+            _currentLoadoutObservation.MarkError(
+                "CURRENT_SCREEN_OBSERVATION_NOT_NEWER");
+            return;
+        }
+
+        PlayerLoadoutObservation observation;
+        try
+        {
+            observation = request.ToDomain();
+        }
+        catch (ArgumentException)
+        {
+            _currentLoadoutObservation.MarkError(
+                "OBSERVATION_VALUES_INVALID");
+            return;
+        }
+
+        _currentLoadoutObservation.MarkApplying();
+        var applied = await RecomputeRecommendationAsync(
+            observation,
+            preserveClearedTargetObservation: false);
+        if (!applied)
+        {
+            _currentLoadoutObservation.MarkError(
+                "OBSERVATION_APPLY_FAILED");
+            return;
+        }
+
+        _appliedCurrentLoadoutObservation = observation;
+        _currentLoadoutObservation.MarkApplied(request);
+        _pendingFocusId = "current-loadout-observation-status";
+    }
+
+    private async Task ClearCurrentLoadoutObservationAsync()
+    {
+        if (_model is null || _selectedTarget is null)
+        {
+            _appliedCurrentLoadoutObservation = null;
+            _currentLoadoutObservation.Clear();
+            return;
+        }
+
+        _currentLoadoutObservation.MarkApplying();
+        var cleared = await RecomputeRecommendationAsync(
+            currentLoadoutObservation: null,
+            preserveClearedTargetObservation: false);
+        if (!cleared)
+        {
+            _currentLoadoutObservation.MarkError(
+                "OBSERVATION_CLEAR_FAILED");
+            return;
+        }
+
+        _appliedCurrentLoadoutObservation = null;
+        _currentLoadoutObservation.Clear();
+        _pendingFocusId = "current-loadout-observation-status";
     }
 
     private async Task ApplyTargetObservationAsync(
@@ -711,7 +764,7 @@
                     _saveFilePath,
                     _selectedTarget.CharacterId,
                     _form.Policy,
-                    CreateObservation(),
+                    _appliedCurrentLoadoutObservation,
                     Language,
                     observation),
                 cancellation.Token);
@@ -787,74 +840,42 @@
         _ => Task.CompletedTask
     };
 
-    private PlayerLoadoutObservation? CreateObservation()
-    {
-        if (!_form.IncludeObservation)
-        {
-            return null;
-        }
-
-        return new PlayerLoadoutObservation(
-            DateTimeOffset.UtcNow,
-            "ui:manual-current-screen-observation",
-            new CombatLoadoutSnapshot(
-                ObservedSkillIds(SkillCategory.Neigong),
-                ObservedSkillIds(SkillCategory.Attack),
-                ObservedSkillIds(SkillCategory.Agility),
-                ObservedSkillIds(SkillCategory.Defense),
-                ObservedSkillIds(SkillCategory.Assistance)),
-            new GenericSlotAllocation(
-                _form.GenericTotal,
-                _form.GenericAttack,
-                _form.GenericAgility,
-                _form.GenericDefense,
-                _form.GenericAssistance));
-    }
-
-    private int[] ObservedSkillIds(SkillCategory category) =>
-        _observationSkills
-            .Where(skill => skill.Category == category)
-            .Where(skill => _form.EquippedSkillIds.Contains(skill.SkillId))
-            .Select(skill => skill.SkillId)
-            .ToArray();
-
-    private void ToggleObservationSkill(int skillId)
-    {
-        if (!_form.EquippedSkillIds.Add(skillId))
-        {
-            _form.EquippedSkillIds.Remove(skillId);
-        }
-
-        MarkTacticalDraftStale();
-    }
-
     private void PopulateObservationSkills(CombatRecommendationViewModel model)
     {
-        var available = model.Styles
+        var recommended = model.Styles
             .Where(style =>
                 RecommendationPolicyDisplay.IsVisible(style.Style))
             .SelectMany(style => style.Categories)
             .SelectMany(category => category.Skills)
+            .Select(skill => new CurrentLoadoutObservationSkillOption(
+                skill.SkillId,
+                skill.Name ?? T("Unnamed skill"),
+                skill.Category));
+        var baseline = model.Comparison?.Categories
+            .SelectMany(category => category.Skills)
+            .Select(skill => new CurrentLoadoutObservationSkillOption(
+                skill.SkillId,
+                skill.Name ?? T("Unnamed skill"),
+                skill.Category))
+            ?? [];
+        var available = recommended
+            .Concat(baseline)
             .GroupBy(skill => skill.SkillId)
             .Select(group => group.First())
             .OrderBy(skill => skill.Category)
             .ThenBy(skill => skill.Name, StringComparer.Ordinal)
-            .Select(skill => new ObservationSkillOption(
-                skill.SkillId,
-                skill.Name ?? T("Unnamed skill"),
-                skill.Category))
             .ToArray();
         _observationSkills.Clear();
         _observationSkills.AddRange(available);
-        _form.EquippedSkillIds.RemoveWhere(skillId =>
-            available.All(skill => skill.SkillId != skillId));
+        _currentLoadoutObservation.PruneSkills(
+            available.Select(skill => skill.SkillId));
     }
 
     private void ResetObservation()
     {
         _observationSkills.Clear();
-        _form.IncludeObservation = false;
-        _form.EquippedSkillIds.Clear();
+        _appliedCurrentLoadoutObservation = null;
+        _currentLoadoutObservation.ResetForTarget();
     }
 
     private void ResetTacticalResult()
@@ -977,26 +998,7 @@
             RecommendationPolicy.Safe;
 
         public string PreferredWeapon { get; set; } = string.Empty;
-
-        public bool IncludeObservation { get; set; }
-
-        public HashSet<int> EquippedSkillIds { get; } = [];
-
-        public int GenericTotal { get; set; }
-
-        public int GenericAttack { get; set; }
-
-        public int GenericAgility { get; set; }
-
-        public int GenericDefense { get; set; }
-
-        public int GenericAssistance { get; set; }
     }
-
-    private sealed record ObservationSkillOption(
-        int SkillId,
-        string Name,
-        SkillCategory Category);
 
     private enum PageReadOperation
     {

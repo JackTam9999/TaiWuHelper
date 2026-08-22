@@ -445,11 +445,66 @@ public static class UiText
             ["A visible player preference only; verified rules still decide whether a loadout is feasible."] =
                 "這只是顯示用的玩家偏好；方案是否可行仍由已驗證規則決定。",
             ["Optional current-screen observation"] = "可選：目前畫面觀察值",
+            ["Report the complete displayed player loadout"] =
+                "回報畫面顯示的完整玩家運功",
             ["Analysis input only. These values refine this recommendation and are never sent to or applied in the game."] =
                 "僅作分析輸入。這些數值只用來改善推薦，絕不會傳送或套用到遊戲。",
+            ["Add or replace the current player observation"] =
+                "加入或取代目前玩家觀察",
             ["Use selected equipped-skill names"] = "使用所選的已裝備功法名稱",
             ["Get an initial recommendation to load available skill names."] =
                 "請先取得一次推薦，以載入可用的功法名稱。",
+            ["Enter every displayed category value as used and maximum. Empty values remain unavailable; zero must be entered explicitly."] =
+                "請輸入每一類畫面顯示的已用與上限；空白仍代表無法取得，零必須明確輸入。",
+            ["Displayed category budgets"] = "畫面顯示的分類格數",
+            ["Used"] = "已用",
+            ["Maximum"] = "上限",
+            ["Displayed universal slots"] = "畫面顯示的萬用格",
+            ["Generated total must equal the four allocations plus currently unallocated slots."] =
+                "產生總數必須等於四類分配加上目前未分配格數。",
+            ["Generated total"] = "產生總數",
+            ["Currently unallocated"] = "目前未分配",
+            ["Applying…"] = "正在套用……",
+            ["Apply current observation"] = "套用目前觀察",
+            ["Clear current observation"] = "清除目前觀察",
+            ["No current player observation is applied."] =
+                "尚未套用目前玩家觀察。",
+            ["Editing a session-only current player observation."] =
+                "正在編輯只用於本次工作階段的玩家觀察。",
+            ["Correct the current observation fields before applying."] =
+                "請先修正目前觀察欄位再套用。",
+            ["Current observation values are ready to apply."] =
+                "目前觀察值已可套用。",
+            ["Applying the current observation and recomputing recommendations…"] =
+                "正在套用目前觀察並重新計算推薦……",
+            ["Current player observation applied."] =
+                "已套用目前玩家觀察。",
+            ["Draft changed; shown recommendations still use the last applied observation."] =
+                "草稿已變更；畫面上的推薦仍使用上次已套用的觀察。",
+            ["The current observation could not be applied."] =
+                "無法套用目前觀察。",
+            ["Current player observation cleared; recommendations use save evidence."] =
+                "已清除目前玩家觀察；推薦改用存檔證據。",
+            ["Get an initial recommendation before adding current-screen values."] =
+                "請先取得初始推薦，再加入目前畫面數值。",
+            ["Enter every displayed budget and universal-slot value."] =
+                "請輸入所有畫面格數與萬用格數值。",
+            ["Use locale-independent whole numbers for displayed values."] =
+                "畫面數值請使用不受語系影響的整數。",
+            ["Displayed values cannot be negative."] =
+                "畫面數值不可為負數。",
+            ["Used slots cannot exceed the displayed maximum."] =
+                "已用格數不可超過畫面上限。",
+            ["Generated universal slots must equal allocations plus unallocated slots."] =
+                "產生的萬用格必須等於已分配加未分配格數。",
+            ["A selected skill is no longer available in this snapshot."] =
+                "所選功法已不在這個快照中。",
+            ["The observation is not newer than the save snapshot."] =
+                "這筆觀察不比存檔快照新。",
+            ["The recommendation could not be recomputed from this observation change."] =
+                "無法依這次觀察變更重新計算推薦。",
+            ["The complete current observation is invalid."] =
+                "完整的目前觀察無效。",
             ["Optional target observation"] = "可選：目標觀察",
             ["Report a visible sparring loadout"] = "回報可見的切磋運功配置",
             ["Report visible target combat information"] =

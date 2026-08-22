@@ -31,7 +31,7 @@ public sealed class CombatSnapshotObservationMergerTests
         Assert.Equal(9, snapshot.Player.SlotBudgets[SkillCategory.Attack].Capacity);
         Assert.Same(snapshot.Metadata, result.Metadata);
         Assert.Equal(new string('A', 64), result.Metadata.SaveSha256);
-        Assert.Equal(3, result.FieldSources.Length);
+        Assert.Equal(4, result.FieldSources.Length);
         Assert.All(
             result.FieldSources,
             source =>
@@ -70,7 +70,7 @@ public sealed class CombatSnapshotObservationMergerTests
             source =>
                 source.FieldPath
                 == CombatSnapshotObservationMerger.PlayerSlotBudgetsField);
-        Assert.Equal(2, result.FieldSources.Length);
+        Assert.Equal(3, result.FieldSources.Length);
     }
 
     [Fact]
@@ -91,6 +91,36 @@ public sealed class CombatSnapshotObservationMergerTests
             result.Warnings,
             warning =>
                 warning.Code == "CURRENT_SCREEN_OBSERVATION_NOT_NEWER");
+    }
+
+    [Fact]
+    public void Newer_observation_preserves_inspectable_save_conflict()
+    {
+        var result = CombatSnapshotObservationMerger.Merge(
+            CreateSnapshot(),
+            CreateObservation(
+                SaveModifiedAt.AddHours(1),
+                includeDisplayedBudgets: true));
+
+        var warning = Assert.Single(
+            result.Warnings,
+            value => value.Code
+                == CombatSnapshotWarningCodes
+                    .PlayerObservationSaveConflict);
+        Assert.Contains("save slot budgets", warning.Message);
+        Assert.Contains("Attack=1/9", warning.Message);
+        Assert.Contains("Attack=1/10", warning.Message);
+        Assert.Contains("save universal slots", warning.Message);
+        Assert.Contains("attack=0", warning.Message);
+        Assert.Contains("attack=4", warning.Message);
+        Assert.Equal(
+            10,
+            result.Player.SlotBudgets[SkillCategory.Attack].Capacity);
+        Assert.Contains(
+            result.FieldSources,
+            source => source.FieldPath
+                == CombatSnapshotObservationMerger
+                    .PlayerUnallocatedUniversalSlotsField);
     }
 
     [Fact]
@@ -176,6 +206,34 @@ public sealed class CombatSnapshotObservationMergerTests
                 " ",
                 CreateLoadout(21),
                 new GenericSlotAllocation(0, 0, 0, 0, 0)));
+    }
+
+    [Fact]
+    public void Observation_validates_explicit_unallocated_universal_slots()
+    {
+        var allocation = new GenericSlotAllocation(2, 1, 0, 0, 0);
+        var valid = new PlayerLoadoutObservation(
+            SaveModifiedAt.AddHours(1),
+            "screen:current-loadout",
+            CreateLoadout(21),
+            allocation,
+            displayedUnallocatedUniversalSlots: 1);
+
+        Assert.Equal(1, valid.DisplayedUnallocatedUniversalSlots);
+        Assert.Throws<ArgumentException>(
+            () => new PlayerLoadoutObservation(
+                SaveModifiedAt.AddHours(1),
+                "screen:current-loadout",
+                CreateLoadout(21),
+                allocation,
+                displayedUnallocatedUniversalSlots: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new PlayerLoadoutObservation(
+                SaveModifiedAt.AddHours(1),
+                "screen:current-loadout",
+                CreateLoadout(21),
+                allocation,
+                displayedUnallocatedUniversalSlots: -1));
     }
 
     [Fact]
@@ -301,7 +359,8 @@ public sealed class CombatSnapshotObservationMergerTests
                 assistance: 0),
             includeDisplayedBudgets
                 ? CreateBudgets(attackCapacity: 10)
-                : null);
+                : null,
+            displayedUnallocatedUniversalSlots: 0);
     }
 
     private static CombatLoadoutSnapshot CreateLoadout(int attackSkillId)

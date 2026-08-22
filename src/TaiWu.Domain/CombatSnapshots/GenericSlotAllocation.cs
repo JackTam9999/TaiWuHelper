@@ -31,7 +31,7 @@ public sealed record GenericSlotAllocation
                 "Generic slot allocations cannot be negative.");
         }
 
-        if (allocations.Sum() > totalSlots)
+        if (allocations.Sum(value => (long)value) > totalSlots)
         {
             throw new ArgumentException(
                 "Generic slots cannot be allocated more than once.",

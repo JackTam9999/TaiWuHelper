@@ -2,6 +2,9 @@ namespace TaiWu.Domain.CombatSnapshots;
 
 public static class CombatSnapshotWarningCodes
 {
+    public const string PlayerObservationSaveConflict =
+        "PLAYER_OBSERVATION_SAVE_CONFLICT";
+
     public const string TargetLoadoutNotPersisted =
         "TARGET_LOADOUT_NOT_PERSISTED";
 

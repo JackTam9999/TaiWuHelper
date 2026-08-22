@@ -157,7 +157,7 @@ before changing public contracts or ranking behavior.
 
 ### E9-001 — Capture and apply all displayed slot-budget facts
 
-**Status:** Planned
+**Status:** Complete
 
 **Priority:** P0
 
@@ -175,33 +175,41 @@ E9-006 after those results exist.
 
 #### Acceptance criteria
 
-- [ ] UI fields cover used and maximum slots for 內功、摧破、輕靈、護體、奇竅.
-- [ ] Universal facts distinguish generated total, allocated values, and
+- [x] UI fields cover used and maximum slots for 內功、摧破、輕靈、護體、奇竅.
+- [x] Universal facts distinguish generated total, allocated values, and
       currently unallocated slots where evidence supports them.
-- [ ] Displayed budgets are accepted only as one complete five-category set or
+- [x] Displayed budgets are accepted only as one complete five-category set or
       cleared as unavailable; zero is accepted only as an explicit value.
-- [ ] Validation rejects negative use, negative cap, use greater than cap,
+- [x] Validation rejects negative use, negative cap, use greater than cap,
       invalid category identity, duplicate categories, and inconsistent known
       allocation totals.
-- [ ] Apply and clear actions atomically replace the observation state and
+- [x] Apply and clear actions atomically replace the observation state and
       invalidate or recompute the existing tactical and comparison surfaces;
       this slice does not depend on not-yet-created reference or deviation
       results.
-- [ ] Observation provenance, capture time, locale-independent numeric values,
+- [x] Observation provenance, capture time, locale-independent numeric values,
       and source fingerprint reach the Application layer.
-- [ ] Clear current-screen evidence outranks an older disk save while both
+- [x] Clear current-screen evidence outranks an older disk save while both
       values and the conflict remain inspectable.
-- [ ] The UI maps through the existing API `DisplayedSlotBudgets` contract and
+- [x] The UI maps through the existing API `DisplayedSlotBudgets` contract and
       does not add a parallel presentation-only capacity model.
-- [ ] Apply, clear, validation, focus, and live-status behavior is keyboard
+- [x] Apply, clear, validation, focus, and live-status behavior is keyboard
       accessible in English and Traditional Chinese.
-- [ ] API and component tests cover complete, incomplete, cleared, invalid,
+- [x] API and component tests cover complete, incomplete, cleared, invalid,
       conflicting, and stale observations.
 
-#### Planned evidence
+#### Evidence
 
-- Focused API mapping and component tests.
-- Bilingual wide and narrow current-screen observation review.
+- API tests: 455 passed, including editor-state, request-contract, controller,
+  rendering, validation, stale, apply, and clear coverage.
+- Domain tests: 681 passed, including complete slot sets, explicit unallocated
+  state, conflict preservation, invalid categories, and duplicate categories.
+- Architecture tests: 114 passed; the presentation event boundary and
+  information-only safeguards include the new observation component.
+- Release build completed with zero warnings and zero errors.
+- Full solution verification: 1,640 passed, 0 failed, and 25 guarded local-data
+  integration tests skipped.
+- [Bilingual wide and narrow current-screen observation review](../../reviews/assets/epic-009/E9-001-browser-verification.md).
 
 ## Slice 2: Reference Domain
 

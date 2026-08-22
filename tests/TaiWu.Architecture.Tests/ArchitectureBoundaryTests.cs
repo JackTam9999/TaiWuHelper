@@ -475,6 +475,13 @@ public sealed partial class ArchitectureBoundaryTests
                 "Components",
                 "Pages",
                 "CombatRecommendation.razor"));
+        var currentObservation = File.ReadAllText(
+            Path.Combine(
+                repositoryRoot,
+                "TaiWuAPI",
+                "Components",
+                "Recommendations",
+                "CurrentLoadoutObservationForm.razor"));
         var layout = File.ReadAllText(
             Path.Combine(
                 repositoryRoot,
@@ -491,7 +498,7 @@ public sealed partial class ArchitectureBoundaryTests
         Assert.Contains("FindTargets.ExecuteAsync(", page);
         Assert.Contains("RecommendTacticalCombat.ExecuteAsync(", page);
         Assert.Contains("CancellationTokenSource", page);
-        Assert.Contains("Analysis input only", page);
+        Assert.Contains("Analysis input only", currentObservation);
         Assert.Contains("Information only", layout);
         Assert.DoesNotContain(">Apply<", page);
         Assert.DoesNotContain("Equip automatically", page);
@@ -1328,7 +1335,7 @@ public sealed partial class ArchitectureBoundaryTests
             "() => ShowStyle(style.Style)",
             "() => RemoveSkillAsync(skill.SkillId)",
             "() => Toggle(item.Reference)",
-            "() => ToggleObservationSkill(skill.SkillId)",
+            "() => ToggleSkillAsync(skill.SkillId)",
             "() => ToggleComparisonAsync(candidate.CharacterId)",
             "ApplyAsync",
             "ApplyFiltersAsync",
@@ -1363,7 +1370,8 @@ public sealed partial class ArchitectureBoundaryTests
             "SetTargetGroup",
             "ShowAllMatches",
             "ShowTopAlternatives",
-            "ToggleEnabled"
+            "ToggleEnabled",
+            "ToggleEnabledAsync"
         }.Order(StringComparer.Ordinal);
 
         Assert.Equal(expectedHandlers, eventHandlers);

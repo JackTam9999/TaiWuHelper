@@ -12,7 +12,8 @@ public sealed record PlayerLoadoutObservation
         SlotBudgetSet? displayedSlotBudgets = null,
         IEnumerable<LegendaryBookCostSlot>? legendaryBookCostSlots = null,
         IEnumerable<LegendaryBookCostAssignment>?
-            legendaryBookCostAssignments = null)
+            legendaryBookCostAssignments = null,
+        int? displayedUnallocatedUniversalSlots = null)
     {
         if (string.IsNullOrWhiteSpace(evidenceReference))
         {
@@ -28,6 +29,26 @@ public sealed record PlayerLoadoutObservation
         GenericSlotAllocation = genericSlotAllocation
             ?? throw new ArgumentNullException(nameof(genericSlotAllocation));
         DisplayedSlotBudgets = displayedSlotBudgets;
+        if (displayedUnallocatedUniversalSlots < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(displayedUnallocatedUniversalSlots),
+                displayedUnallocatedUniversalSlots,
+                "Displayed unallocated universal slots cannot be negative.");
+        }
+
+        if (displayedUnallocatedUniversalSlots.HasValue
+            && displayedUnallocatedUniversalSlots.Value
+                != GenericSlotAllocation.Unallocated)
+        {
+            throw new ArgumentException(
+                "Displayed unallocated universal slots must equal generated "
+                + "slots minus category allocations.",
+                nameof(displayedUnallocatedUniversalSlots));
+        }
+
+        DisplayedUnallocatedUniversalSlots =
+            displayedUnallocatedUniversalSlots;
 
         if ((legendaryBookCostSlots is null)
             != (legendaryBookCostAssignments is null))
@@ -72,6 +93,8 @@ public sealed record PlayerLoadoutObservation
     public GenericSlotAllocation GenericSlotAllocation { get; }
 
     public SlotBudgetSet? DisplayedSlotBudgets { get; }
+
+    public int? DisplayedUnallocatedUniversalSlots { get; }
 
     public ImmutableArray<LegendaryBookCostSlot>?
         LegendaryBookCostSlots

@@ -11,6 +11,9 @@ public static class CombatSnapshotObservationMerger
     public const string PlayerSlotBudgetsField =
         "player.slotBudgets";
 
+    public const string PlayerUnallocatedUniversalSlotsField =
+        "player.unallocatedUniversalSlots";
+
     public const string PlayerLegendaryBookCostSlotsField =
         "player.legendaryBookCostSlots";
 
@@ -62,6 +65,11 @@ public static class CombatSnapshotObservationMerger
             observedFields.Add(PlayerSlotBudgetsField);
         }
 
+        if (observation.DisplayedUnallocatedUniversalSlots.HasValue)
+        {
+            observedFields.Add(PlayerUnallocatedUniversalSlotsField);
+        }
+
         if (observation.LegendaryBookCostSlots is not null)
         {
             observedFields.Add(PlayerLegendaryBookCostSlotsField);
@@ -89,6 +97,25 @@ public static class CombatSnapshotObservationMerger
                     "SAVE_TIMESTAMP_UNAVAILABLE",
                     "The current-screen observation was applied using source "
                     + "precedence because the save timestamp is unavailable."));
+        }
+
+        var slotBudgetConflict = observation.DisplayedSlotBudgets is not null
+            && !SlotBudgetsEqual(
+                snapshot.Player.SlotBudgets,
+                observation.DisplayedSlotBudgets);
+        var universalConflict =
+            snapshot.Player.GenericSlotAllocation
+                != observation.GenericSlotAllocation;
+        if (slotBudgetConflict || universalConflict)
+        {
+            warnings = warnings.Add(
+                new SnapshotWarning(
+                    CombatSnapshotWarningCodes.PlayerObservationSaveConflict,
+                    ConflictMessage(
+                        snapshot.Player,
+                        observation,
+                        slotBudgetConflict,
+                        universalConflict)));
         }
 
         return new CombatSnapshot(
@@ -127,6 +154,65 @@ public static class CombatSnapshotObservationMerger
             }
         }
     }
+
+    private static bool SlotBudgetsEqual(
+        SlotBudgetSet first,
+        SlotBudgetSet second) => Enum.GetValues<SkillCategory>().All(
+        category =>
+        {
+            var left = first[category];
+            var right = second[category];
+            return left.Capacity == right.Capacity
+                && left.Used.IsAvailable == right.Used.IsAvailable
+                && (!left.Used.IsAvailable
+                    || left.Used.Value == right.Used.Value);
+        });
+
+    private static string ConflictMessage(
+        PlayerCombatSnapshot saved,
+        PlayerLoadoutObservation observed,
+        bool slotBudgetConflict,
+        bool universalConflict)
+    {
+        var differences = new List<string>();
+        if (slotBudgetConflict)
+        {
+            differences.Add(
+                $"save slot budgets [{Format(saved.SlotBudgets)}], "
+                + "current-screen slot budgets "
+                + $"[{Format(observed.DisplayedSlotBudgets!)}]");
+        }
+
+        if (universalConflict)
+        {
+            differences.Add(
+                $"save universal slots [{Format(saved.GenericSlotAllocation)}], "
+                + "current-screen universal slots "
+                + $"[{Format(observed.GenericSlotAllocation)}]");
+        }
+
+        return "The newer current-screen player observation replaced "
+            + "different save values; both values remain inspectable: "
+            + string.Join("; ", differences)
+            + ".";
+    }
+
+    private static string Format(SlotBudgetSet budgets) => string.Join(
+        ", ",
+        budgets.Values.Select(budget =>
+            $"{budget.Category}="
+            + (budget.Used.IsAvailable
+                ? budget.Used.Value.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture)
+                : "Unavailable")
+            + "/"
+            + budget.Capacity.ToString(
+                System.Globalization.CultureInfo.InvariantCulture)));
+
+    private static string Format(GenericSlotAllocation slots) =>
+        $"total={slots.TotalSlots},attack={slots.Attack},"
+        + $"agility={slots.Agility},defense={slots.Defense},"
+        + $"assistance={slots.Assistance},unallocated={slots.Unallocated}";
 
     private static CombatSnapshot CopyWithWarning(
         CombatSnapshot snapshot,

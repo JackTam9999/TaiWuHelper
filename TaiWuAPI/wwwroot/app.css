@@ -1216,6 +1216,90 @@ select {
     line-height: 1.55;
 }
 
+.current-loadout-observation {
+    display: grid;
+    gap: 16px;
+}
+
+.current-observation-heading,
+.current-observation-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.current-observation-heading h3 {
+    margin: 0;
+}
+
+.current-budget-grid,
+.current-universal-grid {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin: 16px 0 0;
+    padding: 14px;
+    border: 1px solid var(--line);
+}
+
+.current-budget-grid legend,
+.current-universal-grid legend {
+    padding: 0 5px;
+    color: var(--gold);
+    font-weight: 800;
+}
+
+.current-budget-header,
+.current-budget-row {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) repeat(2, minmax(100px, 160px));
+    gap: 10px;
+    align-items: center;
+}
+
+.current-budget-header {
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.current-budget-row label,
+.current-universal-grid label {
+    display: grid;
+    gap: 6px;
+}
+
+.current-budget-row input,
+.current-universal-grid input {
+    width: 100%;
+}
+
+.current-budget-mobile-label {
+    display: none;
+}
+
+.current-universal-grid {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+.current-universal-grid legend,
+.current-universal-grid > p {
+    grid-column: 1 / -1;
+}
+
+.current-universal-grid > p,
+.current-observation-status {
+    margin: 0;
+    color: var(--muted);
+}
+
+.current-observation-actions {
+    justify-content: flex-start;
+}
+
 .check-control {
     display: flex;
     gap: 9px;
@@ -6163,9 +6247,30 @@ select {
 
     .target-observation-heading,
     .target-observation-actions,
+    .current-observation-heading,
+    .current-observation-actions,
     .target-impact-heading {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .current-budget-header {
+        display: none;
+    }
+
+    .current-budget-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .current-budget-row > strong {
+        grid-column: 1 / -1;
+    }
+
+    .current-budget-mobile-label {
+        display: block;
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 700;
     }
 
     .atlas-metadata,
