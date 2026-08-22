@@ -14,6 +14,7 @@ with the epic that owns them.
 | [EPIC-006: Evidence-aware companion role and candidate finder](./epic-006/EPIC.md) | Complete | 6 | [Backlog](./epic-006/BACKLOG.md) |
 | [EPIC-007: Evidence-aware village workforce and building assignment planner](./epic-007/EPIC.md) | Complete | 7 | [Backlog](./epic-007/BACKLOG.md) · [UI specification](./epic-007/UI-007-village-workforce-planner.md) |
 | [EPIC-008: Evidence-backed exact-target tactical combat planner](./epic-008/EPIC.md) | Complete | 8 | [Backlog](./epic-008/BACKLOG.md) · [UI specification](./epic-008/UI-008-tactical-combat-planner.md) |
+| [EPIC-009: Reference-aware complete loadout recommendation](./epic-009/EPIC.md) | Planned | 9 | [Backlog](./epic-009/BACKLOG.md) |
 
 ## Shared discovery
 

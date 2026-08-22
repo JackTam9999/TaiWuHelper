@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Status | Ongoing discovery |
-| Scope | Ongoing product discovery after Epic 8 promotion |
-| Related epics | EPIC-001 through EPIC-008 |
-| Last updated | 2026-08-21 |
+| Scope | Ongoing product discovery alongside Epic 9 planning |
+| Related epics | EPIC-001 through EPIC-009 |
+| Last updated | 2026-08-22 |
 
 ## Purpose
 
@@ -432,10 +432,17 @@ The product owner promoted and completed these discovery ideas:
    historical evidence gate, implementation, guarded representative checks,
    independent closure review, and product-owner approval on 2026-08-21.
 
-### Current candidates after Epic 8 selection
+### Current candidates after Epic 9 planning
 
 The current-version complete anti-magic-sound loadout expansion was completed
 through E8-F07 on 2026-08-22 and is no longer an open candidate.
+
+The follow-on gap between that tactical result and an expert complete reference
+configuration is now planned as
+[EPIC-009](./epic-009/EPIC.md). Epic 9 adds complete displayed-budget input,
+exact-reference feasibility, closest-feasible deviations, coupled inner-power
+selection, and one authoritative loadout result; it does not reopen the
+completed Epic 8 vertical.
 
 1. Companion development planner.
 2. Library and book planning, assessed after the Epic 7 source boundary rather
