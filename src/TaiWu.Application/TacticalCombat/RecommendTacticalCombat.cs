@@ -299,6 +299,16 @@ public sealed class RecommendTacticalCombat(
                 TacticalCombatRecommendationStatus.InvalidReference,
                 "COMPLETE_LOADOUT_REFERENCE_REJECTED");
         }
+        catch (Exception exception) when (completeSelection is not null
+            && (stage is PipelineStage.Search
+                or PipelineStage.Scoring
+                or PipelineStage.Planning)
+            && exception is ArgumentException or InvalidOperationException)
+        {
+            return Result(
+                AuthoritativeCompleteStatus(),
+                AuthoritativeCompleteReason());
+        }
         catch (InvalidOperationException) when (stage == PipelineStage.Rule)
         {
             return Result(
@@ -423,6 +433,21 @@ public sealed class RecommendTacticalCombat(
                 completeSearch,
                 completeSelection);
         }
+
+        TacticalCombatRecommendationStatus AuthoritativeCompleteStatus() =>
+            !completeSearch!.SearchCompleteness.IsExhaustive
+                ? TacticalCombatRecommendationStatus.CompleteSearchTruncated
+                : HasPartialEvidence(resolution!)
+                    ? TacticalCombatRecommendationStatus.PartialEvidence
+                    : TacticalCombatRecommendationStatus.Success;
+
+        string AuthoritativeCompleteReason() =>
+            !completeSearch!.SearchCompleteness.IsExhaustive
+                ? completeSearch.SearchCompleteness.ReasonCode
+                    ?? "COMPLETE_LOADOUT_SEARCH_BOUNDED"
+                : HasPartialEvidence(resolution!)
+                    ? "TACTICAL_EVIDENCE_PARTIAL"
+                    : "TACTICAL_PLAN_COMPILED";
     }
 
     private static bool HasPartialEvidence(

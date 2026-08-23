@@ -556,7 +556,9 @@ public static class CompleteLoadoutExactReferenceEvaluator
                 activeRequirements.Add(new ActiveRequirement(
                     requirement.RequiredState,
                     requirement.SkillId,
-                    item.SkillId));
+                    item.SkillId,
+                    rule.UseKinds.Contains(
+                        TacticalRoleUseKind.SwitchOnlyBackup)));
             }
         }
     }
@@ -747,7 +749,9 @@ public static class CompleteLoadoutExactReferenceEvaluator
             var affected = group.Select(item => item.ReferenceSkillId)
                 .Distinct()
                 .ToArray();
-            var compatible = group.Select(item => item.RequiredSkillId)
+            var compatible = group
+                .Where(item => !item.AllowsDeferredActivation)
+                .Select(item => item.RequiredSkillId)
                 .Distinct()
                 .Count() <= 1;
             var roleCode = group.Key switch
@@ -1127,5 +1131,6 @@ public static class CompleteLoadoutExactReferenceEvaluator
     private sealed record ActiveRequirement(
         SkillActivationState State,
         int RequiredSkillId,
-        int ReferenceSkillId);
+        int ReferenceSkillId,
+        bool AllowsDeferredActivation);
 }

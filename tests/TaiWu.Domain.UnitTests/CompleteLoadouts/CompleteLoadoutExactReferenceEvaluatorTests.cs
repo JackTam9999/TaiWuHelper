@@ -426,7 +426,7 @@ public sealed class CompleteLoadoutExactReferenceEvaluatorTests
     }
 
     [Fact]
-    public void Mutually_exclusive_active_agility_roles_are_not_combined()
+    public void Mutually_exclusive_active_agility_roles_form_one_rotation()
     {
         var skills = DefaultSkills().ToList();
         skills[2] = Skill(
@@ -452,13 +452,25 @@ public sealed class CompleteLoadoutExactReferenceEvaluatorTests
 
         var result = Evaluate(fixture);
 
-        var conflict = Assert.Single(
+        var compatibility = Assert.Single(
             result.Feasibility.Facts,
-            item => item.Code == "ACTIVE_AGILITY_ROLE_CONFLICT");
+            item => item.Code == "ACTIVE_AGILITY_ROLE_COMPATIBLE");
         Assert.Equal(
-            CompleteLoadoutFeasibilityStatus.Unsatisfied,
-            conflict.Status);
-        Assert.Equal([134, 150], conflict.AffectedReferenceSkillIds);
+            CompleteLoadoutFeasibilityStatus.Satisfied,
+            compatibility.Status);
+        Assert.Equal([134, 150], compatibility.AffectedReferenceSkillIds);
+
+        var search = Search(fixture);
+        var exact = Assert.Single(
+            search.Candidates,
+            candidate => candidate.Phase
+                == CompleteLoadoutSearchPhase.ExactReference);
+        Assert.Equal(134, exact.Loadout.ActiveAgility.SkillId);
+        Assert.Equal(
+            2,
+            exact.Loadout.Skills.Count(skill =>
+                skill.RoleAssignments.Any(assignment => assignment.UseKind
+                    == TacticalRoleUseKind.ActiveAgility)));
     }
 
     [Fact]

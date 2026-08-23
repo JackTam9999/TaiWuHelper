@@ -246,7 +246,9 @@ public sealed class TacticalCombatApiTests
     {
         var currentVersion = VerifiedTacticalCombatRuleSets
             .CurrentLaterMagicSound.SupportedGameDataVersions.Single();
-        var action = await Fixture(currentVersion).Controller.Recommend(
+        var action = await Fixture(
+            currentVersion,
+            unknownEquipmentEvidence: true).Controller.Recommend(
             Request(
                 observations: [],
                 completeReferenceId: "ANTI_MAGIC_SOUND_COMPLETE_V1"),
@@ -262,6 +264,12 @@ public sealed class TacticalCombatApiTests
             complete.SelectionMode);
         Assert.Equal(5, complete.Reference.CategoryBudgets.Count);
         Assert.Null(complete.SelectedLoadout);
+        Assert.Contains(
+            complete.ExactFeasibility.Facts,
+            fact => fact.ReferenceSkillId == 604
+                && fact.GateKind
+                    == CompleteLoadoutHardGateKind.ExecutionRequirements
+                && fact.Status == CompleteLoadoutFeasibilityStatus.Unknown);
         Assert.True(tactical.LegacyDiagnostic!.IsMigrationDiagnostic);
         Assert.Equal(1, tactical.Diagnostics.WorkCounts.SnapshotReads);
         Assert.Equal(1, tactical.Diagnostics.WorkCounts.ReferenceResolutions);
@@ -270,6 +278,47 @@ public sealed class TacticalCombatApiTests
         Assert.Equal(
             complete.Fingerprint,
             tactical.Identity!.CompleteResultFingerprint);
+    }
+
+    [Fact]
+    public async Task Complete_reference_preserves_missing_vs_confirmed_absence()
+    {
+        var currentVersion = VerifiedTacticalCombatRuleSets
+            .CurrentLaterMagicSound.SupportedGameDataVersions.Single();
+        var request = Request(
+            observations: [],
+            completeReferenceId: CompleteLoadoutReferenceIds.AntiMagicSound);
+
+        var missing = SuccessResponse(await Fixture(
+            currentVersion,
+            unknownEquipmentEvidence: true).Controller.Recommend(
+            request,
+            TestContext.Current.CancellationToken)).TacticalPlanning!
+            .CompleteLoadout!;
+        var confirmedAbsence = SuccessResponse(await Fixture(
+            currentVersion,
+            unknownEquipmentEvidence: false).Controller.Recommend(
+            request,
+            TestContext.Current.CancellationToken)).TacticalPlanning!
+            .CompleteLoadout!;
+
+        var missingFact = Assert.Single(
+            missing.ExactFeasibility.Facts,
+            fact => fact.ReferenceSkillId == 604
+                && fact.GateKind
+                    == CompleteLoadoutHardGateKind.ExecutionRequirements);
+        var absenceFact = Assert.Single(
+            confirmedAbsence.ExactFeasibility.Facts,
+            fact => fact.ReferenceSkillId == 604
+                && fact.GateKind
+                    == CompleteLoadoutHardGateKind.ExecutionRequirements);
+        Assert.Equal(
+            CompleteLoadoutFeasibilityStatus.Unknown,
+            missingFact.Status);
+        Assert.Equal(
+            CompleteLoadoutFeasibilityStatus.Unsatisfied,
+            absenceFact.Status);
+        Assert.NotEqual(missingFact.Code, absenceFact.Code);
     }
 
     [Fact]
@@ -296,17 +345,96 @@ public sealed class TacticalCombatApiTests
         Assert.Equal(0, tactical.Diagnostics.WorkCounts.ReferenceResolutions);
     }
 
+    [Fact]
+    public async Task Registered_reference_and_goal_registry_are_version_bound()
+    {
+        var historicalVersion = VerifiedTacticalCombatRuleSets
+            .HistoricalGameDataVersion;
+        var currentVersion = VerifiedTacticalCombatRuleSets
+            .CurrentLaterMagicSound.SupportedGameDataVersions.Single();
+        var historical = SuccessResponse(await Fixture(historicalVersion)
+            .Controller.Recommend(
+                Request(
+                    ConfirmedObservations(),
+                    completeReferenceId:
+                        CompleteLoadoutReferenceIds.AntiMagicSound),
+                TestContext.Current.CancellationToken)).TacticalPlanning!;
+        var current = SuccessResponse(await Fixture(currentVersion)
+            .Controller.Recommend(
+                Request(
+                    observations: [],
+                    completeReferenceId:
+                        CompleteLoadoutReferenceIds.AntiMagicSound),
+                TestContext.Current.CancellationToken)).TacticalPlanning!;
+
+        Assert.Equal(historicalVersion, historical.TargetChain!.GameDataVersion);
+        Assert.Equal(currentVersion, current.TargetChain!.GameDataVersion);
+        Assert.NotEqual(
+            historical.TargetChain.RuleSetFingerprint,
+            current.TargetChain.RuleSetFingerprint);
+        Assert.NotEqual(
+            historical.TargetChain.Transitions.SelectMany(transition =>
+                transition.TargetGoalCodes).Distinct().Order(),
+            current.TargetChain.Transitions.SelectMany(transition =>
+                transition.TargetGoalCodes).Distinct().Order());
+        Assert.NotEqual(
+            historical.CompleteLoadout!.Reference.Fingerprint,
+            current.CompleteLoadout!.Reference.Fingerprint);
+        Assert.Equal(
+            historicalVersion,
+            historical.CompleteLoadout.Reference.SourceVersion);
+        Assert.Equal(
+            currentVersion,
+            current.CompleteLoadout.Reference.SourceVersion);
+        Assert.NotEqual(
+            historical.CompleteLoadout.Reference.Items
+                .SelectMany(item => item.RoleIntents)
+                .Select(intent => $"{intent.Kind}:{intent.TacticalRole}")
+                .Order(),
+            current.CompleteLoadout.Reference.Items
+                .SelectMany(item => item.RoleIntents)
+                .Select(intent => $"{intent.Kind}:{intent.TacticalRole}")
+                .Order());
+    }
+
+    [Fact]
+    public async Task Repeated_complete_response_is_byte_stable()
+    {
+        var currentVersion = VerifiedTacticalCombatRuleSets
+            .CurrentLaterMagicSound.SupportedGameDataVersions.Single();
+        var fixture = Fixture(currentVersion);
+        var request = Request(
+            observations: [],
+            completeReferenceId: CompleteLoadoutReferenceIds.AntiMagicSound);
+
+        var first = SuccessResponse(await fixture.Controller.Recommend(
+            request,
+            TestContext.Current.CancellationToken));
+        var repeated = SuccessResponse(await fixture.Controller.Recommend(
+            request,
+            TestContext.Current.CancellationToken));
+
+        Assert.Equal(
+            JsonSerializer.Serialize(first, JsonOptions()),
+            JsonSerializer.Serialize(repeated, JsonOptions()));
+    }
+
     private static ApiFixture Fixture(
         string gameDataVersion = VerifiedTacticalCombatRuleSets
             .HistoricalGameDataVersion,
         bool isMastered = true,
-        int reverseEffectId = 1064)
+        int reverseEffectId = 1064,
+        bool unknownEquipmentEvidence = false)
     {
         var reader = Substitute.For<ICombatSnapshotReader>();
         reader.ReadAsync(
                 Arg.Any<CombatSnapshotReadRequest>(),
                 Arg.Any<CancellationToken>())
-            .Returns(Snapshot(gameDataVersion, isMastered, reverseEffectId));
+            .Returns(Snapshot(
+                gameDataVersion,
+                isMastered,
+                reverseEffectId,
+                unknownEquipmentEvidence));
         var reporter = Substitute.For<
             ITacticalCombatRecommendationFaultReporter>();
         var workflow = new RecommendTacticalCombat(
@@ -376,7 +504,8 @@ public sealed class TacticalCombatApiTests
     private static CombatSnapshot Snapshot(
         string gameDataVersion,
         bool isMastered,
-        int reverseEffectId)
+        int reverseEffectId,
+        bool unknownEquipmentEvidence)
     {
         var skill = new CombatSkillSnapshot(
             604,
@@ -403,7 +532,9 @@ public sealed class TacticalCombatApiTests
                 SnapshotValue<string>.Unavailable("Not required."),
                 [skill],
                 new CombatLoadoutSnapshot([], [], [], [], []),
-                equipment: [],
+                equipment: unknownEquipmentEvidence
+                    ? [UnknownEquipment()]
+                    : [],
                 Budgets(),
                 new GenericSlotAllocation(2, 1, 1, 0, 0),
                 legendaryBookCostSlots: [],
@@ -427,6 +558,13 @@ public sealed class TacticalCombatApiTests
                 equipment: []),
             warnings: []);
     }
+
+    private static EquipmentSnapshot UnknownEquipment() => new(
+        0,
+        SnapshotValue<long>.Unavailable("Unknown."),
+        SnapshotValue<int>.Unavailable("Unknown."),
+        SnapshotValue<string>.Unavailable("Unknown."),
+        SnapshotValue<EquipmentKind>.Unavailable("Unknown."));
 
     private static SlotBudgetSet Budgets() => new(
     [

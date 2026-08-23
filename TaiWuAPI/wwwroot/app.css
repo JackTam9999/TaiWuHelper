@@ -7274,10 +7274,17 @@ select {
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
+.complete-loadout-summary {
+    display: grid;
+    justify-items: end;
+    gap: 10px;
+    width: min(100%, 420px);
+}
+
 .complete-loadout-outcome {
     display: grid;
     gap: 5px;
-    width: min(100%, 420px);
+    width: 100%;
     border-left: 4px solid var(--gold);
     padding: 12px 14px;
     background: rgba(213, 176, 93, 0.1);
@@ -7869,6 +7876,11 @@ select {
         width: auto;
     }
 
+    .complete-loadout-summary {
+        justify-items: stretch;
+        width: auto;
+    }
+
     .complete-skill-heading {
         align-items: flex-start;
         flex-direction: column;
@@ -7956,6 +7968,15 @@ select {
     .complete-skill-list > li {
         color: #111;
         background: #fff;
+    }
+
+    .complete-evidence-gaps:not([open]) > :not(summary),
+    .complete-search-details:not([open]) > :not(summary) {
+        display: block !important;
+    }
+
+    .complete-search-details:not([open]) > dl {
+        display: grid !important;
     }
 
     .complete-category-card,

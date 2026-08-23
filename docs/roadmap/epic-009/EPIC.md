@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Status | Planned |
+| Status | In progress |
 | Milestone | 9 |
 | Target release | TBD |
-| Last updated | 2026-08-22 |
+| Last updated | 2026-08-23 |
 
 ## Summary
 
@@ -454,56 +454,56 @@ manual bilingual wide and narrow review.
 
 ## Epic acceptance criteria
 
-- [ ] The UI captures and submits all five displayed `used / cap` values and
+- [x] The UI captures and submits all five displayed `used / cap` values and
       universal-slot evidence through the existing observation contract.
-- [ ] Missing, stale, unsupported, and conflicting budget facts remain explicit
+- [x] Missing, stale, unsupported, and conflicting budget facts remain explicit
       and never become inferred satisfied capacity.
-- [ ] A complete reference objective has immutable typed contracts, validation,
+- [x] A complete reference objective has immutable typed contracts, validation,
       preparation horizon, size bounds, canonical ordering, provenance, and
       stable fingerprints.
-- [ ] The immutable snapshot version selects the tactical rule and reference
+- [x] The immutable snapshot version selects the tactical rule and reference
       registry; the API does not hard-code historical magic-sound goals.
-- [ ] The exact reference is evaluated before generalized bounded search.
-- [ ] Every reference skill passes the same ownership, mastery, breakthrough,
+- [x] The exact reference is evaluated before generalized bounded search.
+- [x] Every reference skill passes the same ownership, mastery, breakthrough,
       direction, raw-effect, backlash, active-role, inner-power, requirement,
       cost, category-capacity, and universal-slot gates as any other candidate.
-- [ ] Inner-power selection and its downstream capacities are solved as one
+- [x] Inner-power selection and its downstream capacities are solved as one
       coherent loadout problem.
-- [ ] Every feasible reference item has a bounded parity admission path even
+- [x] Every feasible reference item has a bounded parity admission path even
       without a tactical role, while only verified typed facts give it value.
-- [ ] Unknown or conflicting requirement evidence remains distinct from
+- [x] Unknown or conflicting requirement evidence remains distinct from
       confirmed absence throughout feasibility and search.
-- [ ] Ready-now and feasible-after-manual-preparation results remain distinct;
+- [x] Ready-now and feasible-after-manual-preparation results remain distinct;
       an uncompleted effect is never counted as current strength.
-- [ ] `ExactReference`, `ClosestFeasible`, and
+- [x] `ExactReference`, `ClosestFeasible`, and
       `NoFeasibleCompleteLoadout` have typed, deterministic semantics.
-- [ ] Every changed or missing reference item and every selected extra has an
+- [x] Every changed or missing reference item and every selected extra has an
       item-level typed reason and evidence.
-- [ ] Mandatory verified tactical invariants cannot be traded for reference
+- [x] Mandatory verified tactical invariants cannot be traded for reference
       similarity or fewer manual changes.
-- [ ] The exact reference and deterministic mandatory variants are evaluated
+- [x] The exact reference and deterministic mandatory variants are evaluated
       independently of general option and combination truncation but remain
       subject to reference-size, variant-count, elapsed, and cancellation
       bounds.
-- [ ] Search diagnostics disclose completeness, pruning, option, exploration,
+- [x] Search diagnostics disclose completeness, pruning, option, exploration,
       elapsed, result, and cancellation states without claiming global
       optimality after truncation.
-- [ ] One selected complete-loadout identity drives tactical steps, comparison,
+- [x] One selected complete-loadout identity drives tactical steps, comparison,
       deviations, and manual preparation across Domain, Application, API, and
       UI.
-- [ ] The primary UI contains one authoritative result and labels any legacy
+- [x] The primary UI contains one authoritative result and labels any legacy
       output as diagnostic rather than a competing recommendation.
-- [ ] English and Traditional Chinese wide and narrow layouts expose the same
+- [x] English and Traditional Chinese wide and narrow layouts expose the same
       complete facts, keyboard order, focus behavior, and live announcements.
-- [ ] The motivating reference scenario proves exact-reference behavior when
+- [x] The motivating reference scenario proves exact-reference behavior when
       all conditions are satisfied and closest-feasible behavior when Reverse
       direction, breakthrough, backlash, or capacity conditions fail.
-- [ ] The exact-reference fixture pins generated universal total, contribution
+- [x] The exact-reference fixture pins generated universal total, contribution
       sources, per-category allocation, unallocated amount, and provenance;
       incomplete current evidence cannot assert an exact match.
-- [ ] Automated and representative verification proves determinism, bounded
+- [x] Automated and representative verification proves determinism, bounded
       behavior, snapshot coherence, and absolute source non-interference.
-- [ ] No result claims victory probability or introduces game control,
+- [x] No result claims victory probability or introduces game control,
       screenshot capture, OCR, persistence, or mutation capability.
 - [ ] The product owner records the Epic 9 completion decision.
 

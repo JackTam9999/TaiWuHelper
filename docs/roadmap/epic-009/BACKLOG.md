@@ -629,7 +629,7 @@ progressive evidence and legacy diagnostics.
 
 ### E9-008 — Verify the golden vertical and close Epic 9
 
-**Status:** Planned
+**Status:** In progress
 
 **Priority:** P1
 
@@ -644,66 +644,69 @@ substitutions without mutating any source.
 
 #### Acceptance criteria
 
-- [ ] Domain tests cover contract validation, canonical ordering, fingerprints,
+- [x] Domain tests cover contract validation, canonical ordering, fingerprints,
       feasibility states, selection modes, and deviations.
-- [ ] Application tests cover one-snapshot coherence, exact reference,
+- [x] Application tests cover one-snapshot coherence, exact reference,
       closest-feasible, no-feasible, bounds, cancellation, observation
       replacement, and deterministic repeatability.
-- [ ] Infrastructure tests prove guarded read-only access, source-change
+- [x] Infrastructure tests prove guarded read-only access, source-change
       discard, batched projection, catalogue reuse, and no new write path.
-- [ ] API tests cover schema compatibility, complete mapping, bilingual reason
+- [x] API tests cover schema compatibility, complete mapping, bilingual reason
       keys, validation, typed failures, and absence of machine paths or raw
       proprietary payloads.
-- [ ] Component and browser tests cover every required state, keyboard flow,
+- [x] Component and browser tests cover every required state, keyboard flow,
       focus recovery, live announcements, responsive layout, copy, and print.
-- [ ] Architecture tests forbid game/process control, mutable source types,
+- [x] Architecture tests forbid game/process control, mutable source types,
       screenshot/OCR/upload paths, persistence, and reversed dependencies.
-- [ ] The all-conditions-satisfied fixture selects the exact five-category
+- [x] The all-conditions-satisfied fixture selects the exact five-category
       reference with the expected `6/6`, `9/10`, `7/7`, `8/9`, and `4/4` use,
       generated universal total `8`, allocation `2/4/0/2`, unallocated `0`,
       and complete contribution-source provenance.
-- [ ] The real current-evidence fixture does not assert `ExactReference` while
+- [x] The real current-evidence fixture does not assert `ExactReference` while
       the remaining universal-allocation or category-modifier sources remain
       unavailable.
-- [ ] Current-evidence fixtures reject unavailable Reverse 老君拂塵功 and
+- [x] Current-evidence fixtures reject unavailable Reverse 老君拂塵功 and
       Reverse 即身成佛 rather than assuming their effects.
-- [ ] Breakthrough fixtures distinguish ready now, feasible after a currently
+- [x] Breakthrough fixtures distinguish ready now, feasible after a currently
       provable manual breakthrough, unavailable future pages, and unresolved
       direction without regressing Epic 8 preparation semantics.
-- [ ] Backlash, weapon or trick, active-role, effective-cost, capacity, and
+- [x] Backlash, weapon or trick, active-role, effective-cost, capacity, and
       universal-allocation variants each produce the expected typed deviation.
-- [ ] Missing weapon or trick evidence remains unknown while confirmed absence
+- [x] Missing weapon or trick evidence remains unknown while confirmed absence
       is unsatisfied in Domain, Application, API, and UI output.
-- [ ] Historical and current-version API fixtures resolve different registered
+- [x] Historical and current-version API fixtures resolve different registered
       goal and reference sets from their snapshot versions; unsupported versions
       return a typed result.
-- [ ] Multiple simultaneous reference failures produce deterministic complete
+- [x] Multiple simultaneous reference failures produce deterministic complete
       deviations and eligible role- or contribution-equivalent substitutions.
-- [ ] Exact reference evaluation remains visible when general search is
+- [x] Exact reference evaluation remains visible when general search is
       deliberately truncated.
-- [ ] Oversized references and excessive deterministic variants are rejected or
+- [x] Oversized references and excessive deterministic variants are rejected or
       truncated by their own disclosed limits, and cancellation interrupts
       pre-search evaluation as well as general search.
-- [ ] Stable repeated input produces byte-stable semantic output apart from
+- [x] Stable repeated input produces byte-stable semantic output apart from
       explicitly excluded capture and elapsed fields.
-- [ ] Before and after hashes prove saves, game files, catalogues, caches,
+- [x] Before and after hashes prove saves, game files, catalogues, caches,
       configuration, and fixtures remain unchanged during representative runs.
-- [ ] Performance evidence records cold and warm timings, candidate counts,
+- [x] Performance evidence records cold and warm timings, candidate counts,
       pruning counts, combinations, bounds, and cancellation behavior.
-- [ ] An independent review finds no remaining P0 or P1 correctness, safety,
+- [x] An independent review finds no remaining P0 or P1 correctness, safety,
       evidence, accessibility, localization, or contract issue.
-- [ ] A bilingual manual review confirms that one primary result explains why
+- [x] A bilingual manual review confirms that one primary result explains why
       it does or does not match the expert reference.
 - [ ] The product owner records the completion decision before the epic status
       changes from Planned or In progress to Complete.
 
-#### Planned evidence
+#### Delivered evidence
 
-- `docs/scenarios/E9-008-reference-aware-complete-loadout-vertical.md`.
-- `docs/reviews/E9-008-independent-review.md`.
-- `docs/reviews/E9-008-manual-verification.md`.
-- Full test, architecture, localization, representative, source-hash, and
-  performance command results.
+- [Golden and current complete-loadout vertical](../../scenarios/E9-008-reference-aware-complete-loadout-vertical.md).
+- [Independent review](../../reviews/E9-008-independent-review.md).
+- [Bilingual manual and browser verification](../../reviews/E9-008-manual-verification.md).
+- Release build: 0 warnings and 0 errors.
+- Full solution: 1,760 total; 1,734 passed; 26 expected guarded-local
+  skips; 0 failed.
+- Explicit current E9-008 integration: 1 passed, 0 skipped, with 13 guarded
+  sources unchanged and cold/warm budgets satisfied.
 
 ## Backlog completion rule
 

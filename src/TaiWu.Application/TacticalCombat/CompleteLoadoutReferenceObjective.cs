@@ -173,12 +173,19 @@ internal static class CompleteLoadoutReferenceCatalogue
         var version = rules.SupportedGameDataVersions.Single();
         var specs = new[]
         {
-            new Spec(0, SkillCategory.Neigong, null, 1),
-            new Spec(105, SkillCategory.Neigong, PracticeDirection.Reverse, 1),
-            new Spec(5, SkillCategory.Neigong, null, 1),
-            new Spec(41, SkillCategory.Neigong, null, 1),
-            new Spec(42, SkillCategory.Neigong, null, 1),
-            new Spec(40, SkillCategory.Neigong, PracticeDirection.Reverse, 1),
+            new Spec(0, SkillCategory.Neigong, null, 1,
+                ContributesUniversal: true),
+            new Spec(105, SkillCategory.Neigong, PracticeDirection.Reverse, 1,
+                [SkillCategory.Attack, SkillCategory.Agility]),
+            new Spec(5, SkillCategory.Neigong, null, 1,
+                [SkillCategory.Attack, SkillCategory.Defense]),
+            new Spec(41, SkillCategory.Neigong, null, 1,
+                [SkillCategory.Defense],
+                ContributesUniversal: true),
+            new Spec(42, SkillCategory.Neigong, null, 1,
+                [SkillCategory.Attack, SkillCategory.Defense]),
+            new Spec(40, SkillCategory.Neigong, PracticeDirection.Reverse, 1,
+                [SkillCategory.Attack, SkillCategory.Defense]),
             new Spec(604, SkillCategory.Attack, PracticeDirection.Reverse, 3),
             new Spec(686, SkillCategory.Attack, PracticeDirection.Reverse, 2),
             new Spec(602, SkillCategory.Attack, PracticeDirection.Reverse, 2),
@@ -234,15 +241,33 @@ internal static class CompleteLoadoutReferenceCatalogue
             candidate.SkillId == spec.SkillId
             && (!spec.Direction.HasValue
                 || candidate.Direction == spec.Direction.Value));
-        var intents = role is null
-            ? [CompleteLoadoutRoleIntent.ReferenceParityOnly(
-                "REFERENCE_PARITY")]
-            : new[]
+        List<CompleteLoadoutRoleIntent> intents = [];
+        if (role is not null)
+        {
+            intents.Add(CompleteLoadoutRoleIntent.Tactical(
+                role.Identity.Code,
+                role.Identity));
+        }
+        else
+        {
+            intents.AddRange((spec.ContributionCategories ?? [])
+                .Select(category =>
+                    CompleteLoadoutRoleIntent.CategoryCapacity(
+                        "VERIFIED_CATEGORY_CONTRIBUTION",
+                        category)));
+            if (spec.ContributesUniversal)
             {
-                CompleteLoadoutRoleIntent.Tactical(
-                    role.Identity.Code,
-                    role.Identity)
-            };
+                intents.Add(CompleteLoadoutRoleIntent.UniversalCapacity(
+                    "VERIFIED_UNIVERSAL_CONTRIBUTION"));
+            }
+
+            if (intents.Count == 0)
+            {
+                intents.Add(CompleteLoadoutRoleIntent.ReferenceParityOnly(
+                    "REFERENCE_PARITY"));
+            }
+        }
+
         return new CompleteLoadoutReferenceItem(
             spec.SkillId,
             spec.Category,
@@ -258,5 +283,7 @@ internal static class CompleteLoadoutReferenceCatalogue
         int SkillId,
         SkillCategory Category,
         PracticeDirection? Direction,
-        int Cost);
+        int Cost,
+        IReadOnlyCollection<SkillCategory>? ContributionCategories = null,
+        bool ContributesUniversal = false);
 }

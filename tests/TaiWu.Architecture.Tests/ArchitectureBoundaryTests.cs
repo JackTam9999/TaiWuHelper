@@ -583,6 +583,18 @@ public sealed partial class ArchitectureBoundaryTests
                 "Components",
                 "Recommendations",
                 "CompleteLoadoutResult.razor"));
+        var helperScript = File.ReadAllText(
+            Path.Combine(
+                repositoryRoot,
+                "TaiWuAPI",
+                "wwwroot",
+                "helper.js"));
+        var styles = File.ReadAllText(
+            Path.Combine(
+                repositoryRoot,
+                "TaiWuAPI",
+                "wwwroot",
+                "app.css"));
 
         Assert.Contains("@inject IRecommendTacticalCombat", page);
         Assert.DoesNotContain("@inject IRecommendCombatLoadout", page);
@@ -593,6 +605,9 @@ public sealed partial class ArchitectureBoundaryTests
         Assert.Contains("DraftChanged=\"MarkTacticalDraftStale\"", page);
         Assert.Contains("TacticalPlanSurfaceState.ObservationReplaced", page);
         Assert.Contains("\"complete-loadout-heading\"", page);
+        Assert.Contains("_pendingFocusId", page);
+        Assert.Contains("OnAfterRenderAsync", page);
+        Assert.Contains("taiwuHelper.focusElement", page);
         Assert.Contains("legacy-recommendation-diagnostic", page);
         Assert.Contains("<CompleteLoadoutResult", component);
         Assert.Contains("<ol class=\"tactical-stage-list\">", component);
@@ -603,11 +618,35 @@ public sealed partial class ArchitectureBoundaryTests
         Assert.Contains("Requested, current, and selected", completeComponent);
         Assert.Contains("Universal slots", completeComponent);
         Assert.Contains("Substitutions and deviations", completeComponent);
+        Assert.Contains(
+            "id=\"complete-loadout-heading\" tabindex=\"-1\"",
+            completeComponent);
         Assert.Contains("aria-live=\"polite\"", completeComponent);
+        Assert.Contains("<details", completeComponent);
+        Assert.Contains("<summary", completeComponent);
+        Assert.Contains("taiwuHelper.copyText", completeComponent);
+        Assert.Contains("taiwuHelper.printRecommendation", completeComponent);
+        Assert.Contains("navigator.clipboard.writeText", helperScript);
+        Assert.Contains("window.print()", helperScript);
+        Assert.DoesNotContain("fetch(", helperScript);
+        Assert.DoesNotContain("XMLHttpRequest", helperScript);
+        Assert.DoesNotContain("WebSocket", helperScript);
+        Assert.Contains("@container (max-width: 959px)", styles);
+        Assert.Contains("@media (max-width: 620px)", styles);
+        Assert.Contains("@media print", styles);
+        Assert.Contains(
+            ".complete-evidence-gaps:not([open]) > :not(summary)",
+            styles);
+        Assert.Contains(
+            ".complete-search-details:not([open]) > :not(summary)",
+            styles);
+        Assert.Contains("display: block !important", styles);
         Assert.DoesNotContain("type=\"checkbox\"", component);
+        Assert.DoesNotContain("<table", completeComponent);
         Assert.DoesNotContain("Execute", component);
         Assert.DoesNotContain("Equip", component);
-        Assert.DoesNotContain("@onclick", completeComponent);
+        Assert.DoesNotContain("IRecommendCombatLoadout", completeComponent);
+        Assert.DoesNotContain("IRecommendTacticalCombat", completeComponent);
     }
 
     [Fact]

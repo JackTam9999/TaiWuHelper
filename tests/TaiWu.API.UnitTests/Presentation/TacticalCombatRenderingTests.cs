@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
+using NSubstitute;
 using TaiWu.Application.Localization;
 using TaiWu.Application.TacticalCombat;
 using TaiWu.Domain.CompleteLoadouts;
@@ -155,6 +157,33 @@ public sealed partial class TacticalCombatRenderingTests
         Assert.Contains("未分配 0", chinese);
         Assert.Contains("已驗證的主動摧破角色", chinese);
         Assert.Contains("完全符合", chinese);
+    }
+
+    [Fact]
+    public async Task Complete_result_exposes_focus_live_copy_print_and_native_disclosures()
+    {
+        var html = await RenderAsync(Model() with
+        {
+            CompleteLoadout = CompleteLoadout(
+                CompleteLoadoutSelectionMode.ClosestFeasible,
+                withinBounds: true,
+                CompleteLoadoutSearchCompletenessState.Bounded)
+        });
+
+        Assert.Single(Regex.Matches(
+            html,
+            "id=\"complete-loadout-heading\""));
+        Assert.Contains(
+            "id=\"complete-loadout-heading\" tabindex=\"-1\"",
+            html);
+        Assert.Contains("role=\"status\"", html);
+        Assert.Contains("aria-live=\"polite\"", html);
+        Assert.Contains("aria-atomic=\"true\"", html);
+        Assert.Contains("Copy complete loadout", html);
+        Assert.Contains("Print complete loadout", html);
+        Assert.Contains("<details", html);
+        Assert.Contains("<summary", html);
+        Assert.DoesNotContain("<table", html);
     }
 
     [Theory]
@@ -677,6 +706,72 @@ public sealed partial class TacticalCombatRenderingTests
         Assert.Equal(0, complete.Universal.Current.Unallocated);
     }
 
+    [Fact]
+    public async Task Mapper_and_ui_distinguish_missing_from_confirmed_absence()
+    {
+        var complete = CompleteResponse() with
+        {
+            SelectionMode = CompleteLoadoutSelectionMode
+                .NoFeasibleCompleteLoadout,
+            ExecutionReadiness = CompleteLoadoutExecutionReadinessState
+                .NotFeasible,
+            SelectedLoadout = null,
+            ExactFeasibility = new CompleteLoadoutFeasibilityResponse(
+                CompleteLoadoutFeasibilityStatus.Unsatisfied,
+                new string('6', 64),
+                [
+                    new CompleteLoadoutFeasibilityFactResponse(
+                        "PROPOSED_WEAPON_EVIDENCE_NOT_SUPPLIED",
+                        CompleteLoadoutFeasibilityStatus.Unknown,
+                        SkillCategory.Attack,
+                        604,
+                        CompleteLoadoutHardGateKind.ExecutionRequirements,
+                        CompleteLoadoutFeasibilityLimitationKind.None,
+                        LimitationCode: null,
+                        AffectedReferenceSkillIds: [604],
+                        EvidenceReferences: ["TACTICAL_EXECUTION_CONTEXT"]),
+                    new CompleteLoadoutFeasibilityFactResponse(
+                        "REQUIRED_WEAPON_CONFIRMED_ABSENT",
+                        CompleteLoadoutFeasibilityStatus.Unsatisfied,
+                        SkillCategory.Attack,
+                        686,
+                        CompleteLoadoutHardGateKind.ExecutionRequirements,
+                        CompleteLoadoutFeasibilityLimitationKind.None,
+                        LimitationCode: null,
+                        AffectedReferenceSkillIds: [686],
+                        EvidenceReferences: ["TACTICAL_EXECUTION_CONTEXT"])
+                ])
+        };
+        var response = EmptyResponse() with { CompleteLoadout = complete };
+        var model = TacticalCombatViewModelMapper.Map(
+            response,
+            "霍劍嬋",
+            RecommendationPolicy.Balanced,
+            new Dictionary<int, string>
+            {
+                [604] = "Missing-evidence skill",
+                [686] = "Confirmed-absence skill"
+            });
+
+        var mapped = Assert.IsType<CompleteLoadoutViewModel>(
+            model.CompleteLoadout);
+        Assert.Contains(
+            mapped.EvidenceGaps,
+            gap => gap.ReferenceSkillId == 604
+                && gap.Status == CompleteLoadoutFeasibilityStatus.Unknown);
+        Assert.Contains(
+            mapped.EvidenceGaps,
+            gap => gap.ReferenceSkillId == 686
+                && gap.Status
+                    == CompleteLoadoutFeasibilityStatus.Unsatisfied);
+
+        var text = VisibleText(await RenderAsync(model));
+        Assert.Contains("Evidence unavailable", text);
+        Assert.Contains("needs evidence that is not currently available", text);
+        Assert.Contains("Unsatisfied", text);
+        Assert.Contains("does not satisfy a verified hard requirement", text);
+    }
+
     private static TacticalCombatViewModel Model() => new(
         TacticalCombatRecommendationStatus.Success,
         "霍劍嬋",
@@ -813,7 +908,7 @@ public sealed partial class TacticalCombatRenderingTests
                 searchState,
                 searchState
                     == CompleteLoadoutSearchCompletenessState.Exhaustive,
-                ReferenceItemCount: 22,
+                ReferenceItemCount: 24,
                 CandidateUniverseCount: 84,
                 ExploredCombinationCount: 31,
                 FeasibleCandidateCount: mode
@@ -1274,6 +1369,7 @@ public sealed partial class TacticalCombatRenderingTests
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
+        serviceCollection.AddSingleton(Substitute.For<IJSRuntime>());
         using var services = serviceCollection.BuildServiceProvider();
         await using var renderer = new HtmlRenderer(
             services,

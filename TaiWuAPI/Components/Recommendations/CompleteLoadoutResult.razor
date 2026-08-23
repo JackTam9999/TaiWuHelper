@@ -1,9 +1,12 @@
 @using TaiWu.Application.Localization
+@using System.Text
 @using Microsoft.AspNetCore.Components.Rendering
+@using Microsoft.JSInterop
 @using TaiWu.Domain.CompleteLoadouts
 @using TaiWu.Domain.CombatSnapshots
 @using TaiWuAPI.Localization
 @using TaiWuAPI.Presentation
+@inject IJSRuntime JavaScript
 
 <section class="complete-loadout"
          aria-labelledby="complete-loadout-heading"
@@ -23,12 +26,26 @@
                 </span>
             </p>
         </div>
-        <div class="complete-loadout-outcome"
-             role="status"
-             aria-live="polite"
-             aria-atomic="true">
-            <strong>@SelectionHeading</strong>
-            <span>@SelectionExplanation</span>
+        <div class="complete-loadout-summary">
+            <div class="complete-loadout-outcome"
+                 role="status"
+                 aria-live="polite"
+                 aria-atomic="true">
+                <strong>@SelectionHeading</strong>
+                <span>@SelectionExplanation</span>
+            </div>
+            <div class="recommendation-actions no-print">
+                <button type="button" class="text-button" @onclick="CopyAsync">
+                    @Text("Copy complete loadout", "複製完整運功")
+                </button>
+                <button type="button" class="text-button" @onclick="PrintAsync">
+                    @Text("Print complete loadout", "列印完整運功")
+                </button>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_copyStatus))
+            {
+                <p class="copy-status" role="status">@_copyStatus</p>
+            }
         </div>
     </header>
 
@@ -270,6 +287,8 @@
     [Parameter]
     public TaiwuLanguage Language { get; set; } = TaiwuLanguage.English;
 
+    private string? _copyStatus;
+
     private string SelectionHeading => Model.SelectionMode switch
     {
         CompleteLoadoutSelectionMode.ExactReference =>
@@ -501,6 +520,145 @@
         }
 
         return Text("Unavailable", "無法取得");
+    }
+
+    private async Task CopyAsync()
+    {
+        await JavaScript.InvokeVoidAsync(
+            "taiwuHelper.copyText",
+            BuildCopyText());
+        _copyStatus = Text(
+            "Complete loadout copied.",
+            "已複製完整運功。");
+    }
+
+    private async Task PrintAsync()
+    {
+        await JavaScript.InvokeVoidAsync(
+            "taiwuHelper.printRecommendation");
+    }
+
+    private string BuildCopyText()
+    {
+        var output = new StringBuilder();
+        output.AppendLine(Text(
+            "TaiWu Helper complete combat loadout — information only",
+            "太吾助手完整運功配置——僅供參考"));
+        output.AppendLine($"{Text("Selection mode", "選擇模式")}: {SelectionModeText}");
+        output.AppendLine($"{Text("Execution readiness", "執行準備狀態")}: {ReadinessText}");
+        output.AppendLine($"{Text("Complete search", "完整搜尋")}: {SearchStateText}");
+        output.AppendLine($"{Text("Result identity", "結果識別")}: {Model.FingerprintPrefix}");
+
+        AppendManualPreparation(output);
+        foreach (var category in Model.Categories)
+        {
+            output.AppendLine();
+            output.AppendLine(UiText.Get(Language, category.Category.ToString()));
+            output.AppendLine($"- {Text("Requested", "要求")}: {BudgetValue(category.Requested)}");
+            output.AppendLine($"- {Text("Current", "目前")}: {BudgetValue(category.Current)}");
+            output.AppendLine($"- {Text("Selected", "所選")}: {BudgetValue(category.Selected)}");
+            foreach (var skill in category.Skills)
+            {
+                output.AppendLine(
+                    $"  - {skill.Name} · {Direction(skill.Direction)} · "
+                    + $"{Text("cost", "成本")} {Value(skill.EffectiveCost)} · "
+                    + $"{Match(skill.MatchState)} · "
+                    + (skill.IsSelected
+                        ? Text("Selected", "已選")
+                        : Text("Not selected", "未選")));
+                foreach (var role in skill.Roles)
+                {
+                    output.AppendLine($"    - {role.For(Language)}");
+                }
+                output.AppendLine($"    {skill.Explanation.For(Language)}");
+            }
+        }
+
+        output.AppendLine();
+        output.AppendLine(Text("Universal slots", "萬用格"));
+        AppendUniversal(output, Text("Requested", "要求"), Model.Universal.Requested);
+        AppendUniversal(output, Text("Current", "目前"), Model.Universal.Current);
+        AppendUniversal(output, Text("Selected", "所選"), Model.Universal.Selected);
+
+        if (Model.Deviations.Count > 0)
+        {
+            output.AppendLine();
+            output.AppendLine(Text("Substitutions and deviations", "替代與差異"));
+            foreach (var deviation in Model.Deviations)
+            {
+                output.AppendLine(
+                    $"- {Match(deviation.Kind)}: "
+                    + deviation.Summary.For(Language));
+                output.AppendLine($"  {deviation.Guidance.For(Language)}");
+            }
+        }
+
+        if (Model.EvidenceGaps.Count > 0)
+        {
+            output.AppendLine();
+            output.AppendLine(Text(
+                "Reference feasibility evidence",
+                "參考配置可行性證據"));
+            foreach (var gap in Model.EvidenceGaps)
+            {
+                output.AppendLine(
+                    $"- {Feasibility(gap.Status)}: {gap.Summary.For(Language)}");
+                output.AppendLine($"  {gap.Guidance.For(Language)}");
+            }
+        }
+
+        output.AppendLine();
+        output.AppendLine(Text("Complete-search coverage", "完整搜尋範圍"));
+        output.AppendLine($"- {Text("Reference skills", "參考功法")}: {Model.Search.ReferenceItemCount}");
+        output.AppendLine($"- {Text("Candidate universe", "候選全集")}: {Model.Search.CandidateUniverseCount}");
+        output.AppendLine($"- {Text("Combinations explored", "已探索組合")}: {Model.Search.ExploredCombinationCount}");
+        output.AppendLine($"- {Text("Feasible", "可行")}: {Model.Search.FeasibleCandidateCount}");
+        output.AppendLine($"- {Text("Retained", "已保留")}: {Model.Search.RetainedCandidateCount}");
+        if (Model.Search.Terminations.Count > 0)
+        {
+            output.AppendLine(
+                $"- {Text("Limits reached", "已達限制")}: "
+                + string.Join(", ", Model.Search.Terminations.Select(SearchTermination)));
+        }
+        output.AppendLine(Model.Search.Guidance.For(Language));
+        return output.ToString().TrimEnd();
+    }
+
+    private void AppendManualPreparation(StringBuilder output)
+    {
+        if (Model.ManualPreparation.Count == 0)
+        {
+            return;
+        }
+
+        output.AppendLine();
+        output.AppendLine(Text("Manual preparation required", "需要手動準備"));
+        foreach (var step in Model.ManualPreparation)
+        {
+            output.AppendLine($"- {step.Action.For(Language)}");
+            output.AppendLine($"  {step.Boundary.For(Language)}");
+        }
+    }
+
+    private void AppendUniversal(
+        StringBuilder output,
+        string label,
+        CompleteLoadoutUniversalViewModel? allocation)
+    {
+        if (allocation is null)
+        {
+            output.AppendLine($"- {label}: {Text("Unavailable", "無法取得")}");
+            return;
+        }
+
+        output.AppendLine(
+            $"- {label}: {Text("generated", "產生")} {allocation.TotalSlots}; "
+            + $"{Text("allocated", "已分配")} {allocation.Allocated}; "
+            + $"{Text("unallocated", "未分配")} {allocation.Unallocated}; "
+            + $"{Text("attack", "摧破")} {allocation.Attack}; "
+            + $"{Text("agility", "輕靈")} {allocation.Agility}; "
+            + $"{Text("defense", "護體")} {allocation.Defense}; "
+            + $"{Text("assistance", "奇竅")} {allocation.Assistance}");
     }
 
     private string Text(string english, string chinese) =>
