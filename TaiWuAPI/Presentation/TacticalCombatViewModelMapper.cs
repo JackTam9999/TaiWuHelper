@@ -1,4 +1,5 @@
 using TaiWu.Application.TacticalCombat;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.CombatRecommendations;
 using TaiWu.Domain.CombatSnapshots;
 using TaiWu.Domain.TacticalCombat;
@@ -82,8 +83,449 @@ public static class TacticalCombatViewModelMapper
             selectedScore?.Components.Select(MapScore).ToArray() ?? [],
             MapCandidates(response, skillNames),
             evidence,
-            response.Identity?.SemanticFingerprint ?? "—");
+            response.Identity?.SemanticFingerprint ?? "—",
+            MapCompleteLoadout(
+                response.CompleteLoadout,
+                response.ExecutionContext,
+                skillNames),
+            response.LegacyDiagnostic?.IsMigrationDiagnostic == true);
     }
+
+    private static CompleteLoadoutViewModel? MapCompleteLoadout(
+        CompleteLoadoutResponse? result,
+        TacticalExecutionContextResponse? context,
+        IReadOnlyDictionary<int, string> skillNames)
+    {
+        if (result is null)
+        {
+            return null;
+        }
+
+        var currentBudgets = context?.Current.FirstOrDefault(item =>
+                string.Equals(
+                    item.Identity,
+                    "SLOT_BUDGETS",
+                    StringComparison.Ordinal))
+            ?.Value?.SlotBudgets?.ToDictionary(item => item.Category)
+            ?? new Dictionary<SkillCategory, TacticalSlotBudgetResponse>();
+        var currentUniversal = context?.Current.FirstOrDefault(item =>
+                string.Equals(
+                    item.Identity,
+                    "UNIVERSAL_SLOT_ALLOCATION",
+                    StringComparison.Ordinal))
+            ?.Value?.UniversalSlots;
+        var requestedBudgets = result.Reference.CategoryBudgets
+            .ToDictionary(item => item.Category);
+        var selectedCategories = result.SelectedLoadout?.Categories
+            .ToDictionary(item => item.Category)
+            ?? new Dictionary<SkillCategory, CompleteLoadoutCategoryResponse>();
+        var referenceItems = result.Reference.Items
+            .ToDictionary(item => item.SkillId);
+        var categories = Enum.GetValues<SkillCategory>()
+            .Select(category =>
+            {
+                requestedBudgets.TryGetValue(category, out var requested);
+                currentBudgets.TryGetValue(category, out var current);
+                selectedCategories.TryGetValue(category, out var selected);
+                return new CompleteLoadoutCategoryViewModel(
+                    category,
+                    requested is null ? null : MapBudget(requested),
+                    current is null
+                        ? null
+                        : new CompleteLoadoutBudgetViewModel(
+                            current.Used,
+                            current.Capacity,
+                            current.Used.HasValue
+                                ? current.Capacity - current.Used.Value
+                                : null),
+                    selected is null ? null : MapBudget(selected.Budget),
+                    MapCompleteSkills(
+                        category,
+                        result,
+                        referenceItems,
+                        skillNames));
+            })
+            .ToArray();
+
+        return new CompleteLoadoutViewModel(
+            result.SelectedLoadout?.Fingerprint ?? result.Fingerprint,
+            result.Reference.ReferenceId,
+            result.SelectionMode,
+            result.ExecutionReadiness,
+            result.IsClosestFoundWithinBounds,
+            categories,
+            new CompleteLoadoutUniversalComparisonViewModel(
+                result.Reference.UniversalAllocation is null
+                    ? null
+                    : MapUniversal(result.Reference.UniversalAllocation),
+                currentUniversal is null
+                    ? null
+                    : new CompleteLoadoutUniversalViewModel(
+                        currentUniversal.TotalAvailable,
+                        currentUniversal.Attack,
+                        currentUniversal.Agility,
+                        currentUniversal.Defense,
+                        currentUniversal.Assistance,
+                        currentUniversal.TotalAvailable
+                            - currentUniversal.Attack
+                            - currentUniversal.Agility
+                            - currentUniversal.Defense
+                            - currentUniversal.Assistance),
+                result.SelectedLoadout is null
+                    ? null
+                    : MapUniversal(
+                        result.SelectedLoadout.UniversalAllocation)),
+            result.Deviations
+                .Where(item => item.Kind != CompleteLoadoutDeviationKind.ExactMatch)
+                .Select(item => MapDeviation(item, skillNames))
+                .ToArray(),
+            result.ManualPreparation
+                .Select(item => MapManualStep(item, skillNames))
+                .ToArray(),
+            MapCompleteSearch(result),
+            result.ExactFeasibility.Facts
+                .Where(item => item.Status
+                    != CompleteLoadoutFeasibilityStatus.Satisfied)
+                .Select(item => MapEvidenceGap(item, skillNames))
+                .ToArray());
+    }
+
+    private static CompleteLoadoutBudgetViewModel MapBudget(
+        CompleteLoadoutBudgetResponse budget) => new(
+            budget.Used,
+            budget.Capacity,
+            budget.Remaining);
+
+    private static CompleteLoadoutUniversalViewModel MapUniversal(
+        CompleteLoadoutUniversalResponse allocation) => new(
+            allocation.TotalSlots,
+            allocation.Attack,
+            allocation.Agility,
+            allocation.Defense,
+            allocation.Assistance,
+            allocation.Unallocated);
+
+    private static IReadOnlyList<CompleteLoadoutSkillViewModel>
+        MapCompleteSkills(
+            SkillCategory category,
+            CompleteLoadoutResponse result,
+            IReadOnlyDictionary<int, CompleteLoadoutReferenceItemResponse>
+                referenceItems,
+            IReadOnlyDictionary<int, string> skillNames)
+    {
+        var rows = new List<CompleteLoadoutSkillViewModel>();
+        var selected = result.SelectedLoadout?.Categories
+            .FirstOrDefault(item => item.Category == category)?.Skills ?? [];
+        foreach (var skill in selected)
+        {
+            var deviation = result.Deviations
+                .Where(item => item.SelectedSkillId == skill.SkillId)
+                .OrderBy(item => DeviationPriority(item.Kind))
+                .FirstOrDefault();
+            var referenceId = deviation?.ReferenceSkillId
+                ?? (referenceItems.ContainsKey(skill.SkillId)
+                    ? skill.SkillId
+                    : (int?)null);
+            rows.Add(new CompleteLoadoutSkillViewModel(
+                skill.SkillId,
+                referenceId,
+                SkillName(skill.SkillId, skillNames),
+                referenceId.HasValue
+                    ? SkillName(referenceId.Value, skillNames)
+                    : null,
+                skill.Category,
+                skill.Direction,
+                skill.EffectiveCost,
+                deviation?.Kind ?? CompleteLoadoutDeviationKind.ExactMatch,
+                IsSelected: true,
+                skill.Roles.Count > 0
+                    ? skill.Roles.Select(MapRole).ToArray()
+                    : [ContributionReason(skill.Category)],
+                SkillExplanation(
+                    deviation?.Kind ?? CompleteLoadoutDeviationKind.ExactMatch,
+                    referenceId,
+                    skill.SkillId,
+                    skillNames)));
+        }
+
+        var representedReferences = rows
+            .Where(item => item.ReferenceSkillId.HasValue)
+            .Select(item => item.ReferenceSkillId!.Value)
+            .ToHashSet();
+        foreach (var reference in result.Reference.Items.Where(item =>
+                     item.Category == category
+                     && !representedReferences.Contains(item.SkillId)))
+        {
+            var deviation = result.Deviations
+                .Where(item => item.ReferenceSkillId == reference.SkillId)
+                .OrderBy(item => DeviationPriority(item.Kind))
+                .FirstOrDefault();
+            var kind = deviation?.Kind
+                ?? CompleteLoadoutDeviationKind.UnresolvedEvidence;
+            rows.Add(new CompleteLoadoutSkillViewModel(
+                reference.SkillId,
+                reference.SkillId,
+                SkillName(reference.SkillId, skillNames),
+                SkillName(reference.SkillId, skillNames),
+                reference.Category,
+                reference.Direction,
+                reference.EffectiveCost,
+                kind,
+                IsSelected: false,
+                reference.RoleIntents.Count > 0
+                    ? reference.RoleIntents.Select(MapRoleIntent).ToArray()
+                    : [ContributionReason(reference.Category)],
+                SkillExplanation(
+                    kind,
+                    reference.SkillId,
+                    selectedSkillId: null,
+                    skillNames)));
+        }
+
+        return rows
+            .OrderBy(item => item.IsSelected ? 0 : 1)
+            .ThenBy(item => item.SkillId)
+            .ToArray();
+    }
+
+    private static int DeviationPriority(CompleteLoadoutDeviationKind kind) =>
+        kind switch
+        {
+            CompleteLoadoutDeviationKind.Replacement => 0,
+            CompleteLoadoutDeviationKind.DirectionChange => 1,
+            CompleteLoadoutDeviationKind.EffectiveCostChange => 2,
+            CompleteLoadoutDeviationKind.SelectedExtra => 3,
+            CompleteLoadoutDeviationKind.Omission => 4,
+            CompleteLoadoutDeviationKind.UnresolvedEvidence => 5,
+            CompleteLoadoutDeviationKind.ExactMatch => 6,
+            _ => 7
+        };
+
+    private static BilingualText MapRole(
+        CompleteLoadoutRoleAssignmentResponse role) => role.UseKind switch
+        {
+            TacticalRoleUseKind.EquippedPassive => new(
+                "Verified equipped passive contribution",
+                "已驗證的裝備被動貢獻"),
+            TacticalRoleUseKind.ActiveAttack => new(
+                "Verified active attack role",
+                "已驗證的主動摧破角色"),
+            TacticalRoleUseKind.ActiveDefense => new(
+                "Verified active defense role",
+                "已驗證的主動護體角色"),
+            TacticalRoleUseKind.ActiveAgility => new(
+                "Verified active agility role",
+                "已驗證的主動輕靈角色"),
+            TacticalRoleUseKind.PersistentState => new(
+                "Verified persistent-state role",
+                "已驗證的持續狀態角色"),
+            TacticalRoleUseKind.SwitchOnlyBackup => new(
+                "Verified switch-only backup role",
+                "已驗證的切換備用角色"),
+            TacticalRoleUseKind.OpeningUse => new(
+                "Verified opening role",
+                "已驗證的開場角色"),
+            _ => new(
+                "Verified tactical contribution",
+                "已驗證的戰術貢獻")
+        };
+
+    private static BilingualText MapRoleIntent(
+        CompleteLoadoutRoleIntentResponse role) => role.Kind switch
+        {
+            CompleteLoadoutRoleIntentKind.Tactical => new(
+                "Requested verified tactical role",
+                "要求的已驗證戰術角色"),
+            CompleteLoadoutRoleIntentKind.CategoryCapacity => new(
+                "Requested category-capacity contribution",
+                "要求的類別容量貢獻"),
+            CompleteLoadoutRoleIntentKind.UniversalCapacity => new(
+                "Requested universal-slot contribution",
+                "要求的萬用格貢獻"),
+            CompleteLoadoutRoleIntentKind.ReferenceParityOnly => new(
+                "Reference-parity contribution only",
+                "僅供參考配置一致性的貢獻"),
+            _ => new("Requested contribution", "要求的貢獻")
+        };
+
+    private static BilingualText ContributionReason(SkillCategory category) =>
+        category == SkillCategory.Neigong
+            ? new(
+                "Verified inner-power contribution only",
+                "僅提供已驗證的內功貢獻")
+            : new(
+                "Verified category contribution only",
+                "僅提供已驗證的類別貢獻");
+
+    private static BilingualText SkillExplanation(
+        CompleteLoadoutDeviationKind kind,
+        int? referenceSkillId,
+        int? selectedSkillId,
+        IReadOnlyDictionary<int, string> skillNames)
+    {
+        var reference = referenceSkillId.HasValue
+            ? SkillName(referenceSkillId.Value, skillNames)
+            : null;
+        var selected = selectedSkillId.HasValue
+            ? SkillName(selectedSkillId.Value, skillNames)
+            : null;
+        return kind switch
+        {
+            CompleteLoadoutDeviationKind.ExactMatch => new(
+                "Matches the requested skill, direction, and verified cost.",
+                "符合要求的功法、方向及已驗證成本。"),
+            CompleteLoadoutDeviationKind.DirectionChange => new(
+                $"{selected} is retained with a different verified practice direction.",
+                $"保留{selected}，但改用不同的已驗證修習方向。"),
+            CompleteLoadoutDeviationKind.EffectiveCostChange => new(
+                $"{selected} is retained with its current verified effective cost.",
+                $"保留{selected}，並採用目前已驗證的有效成本。"),
+            CompleteLoadoutDeviationKind.Replacement => new(
+                $"{selected} replaces {reference} because the exact item did not pass every hard gate.",
+                $"由於原功法未通過所有硬性條件，以{selected}替代{reference}。"),
+            CompleteLoadoutDeviationKind.Omission => new(
+                $"{reference} is omitted because no feasible verified placement was found.",
+                $"未找到可行且已驗證的配置，因此省略{reference}。"),
+            CompleteLoadoutDeviationKind.SelectedExtra => new(
+                $"{selected} is added for its verified role or contribution.",
+                $"加入{selected}以提供已驗證的角色或貢獻。"),
+            CompleteLoadoutDeviationKind.UnresolvedEvidence => new(
+                $"{reference} cannot be selected until the missing or conflicting evidence is resolved.",
+                $"必須先解決缺少或衝突的證據，才能選用{reference}。"),
+            _ => new(
+                "The selected budget or universal allocation differs from the reference.",
+                "所選類別容量或萬用格分配與參考配置不同。")
+        };
+    }
+
+    private static CompleteLoadoutDeviationViewModel MapDeviation(
+        CompleteLoadoutDeviationResponse deviation,
+        IReadOnlyDictionary<int, string> skillNames) => new(
+            deviation.Kind,
+            deviation.Category,
+            deviation.ReferenceSkillId,
+            deviation.SelectedSkillId,
+            SkillExplanation(
+                deviation.Kind,
+                deviation.ReferenceSkillId,
+                deviation.SelectedSkillId,
+                skillNames),
+            deviation.Kind == CompleteLoadoutDeviationKind.UnresolvedEvidence
+                ? new BilingualText(
+                    "Confirm the affected save or current-screen evidence, then calculate again.",
+                    "請確認受影響的存檔或目前畫面證據，再重新計算。")
+                : new BilingualText(
+                    "This difference belongs to the authoritative selected result.",
+                    "此差異屬於目前的權威所選結果。"));
+
+    private static CompleteLoadoutManualStepViewModel MapManualStep(
+        CompleteLoadoutManualStepResponse step,
+        IReadOnlyDictionary<int, string> skillNames)
+    {
+        var skill = step.SkillId.HasValue
+            ? SkillName(step.SkillId.Value, skillNames)
+            : null;
+        var directionEnglish = step.RequiredDirection.HasValue
+            ? step.RequiredDirection == PracticeDirection.Reverse
+                ? "Reverse"
+                : step.RequiredDirection == PracticeDirection.Direct
+                    ? "Direct"
+                    : "Neutral"
+            : null;
+        var directionChinese = step.RequiredDirection.HasValue
+            ? step.RequiredDirection == PracticeDirection.Reverse
+                ? "逆練"
+                : step.RequiredDirection == PracticeDirection.Direct
+                    ? "正練"
+                    : "中性"
+            : null;
+        return new CompleteLoadoutManualStepViewModel(
+            step.SkillId,
+            skill is null
+                ? new BilingualText(
+                    "Complete the verified manual preparation step.",
+                    "完成已驗證的手動準備步驟。")
+                : new BilingualText(
+                    $"Complete the verified {directionEnglish} breakthrough/pages for {skill}.",
+                    $"完成{skill}已驗證的{directionChinese}突破／書頁。"),
+            new BilingualText(
+                "Information only: make this change manually in the game, then calculate again before relying on its effects.",
+                "僅供參考：請在遊戲中手動變更，然後重新計算，才可依賴其效果。"));
+    }
+
+    private static CompleteLoadoutSearchViewModel MapCompleteSearch(
+        CompleteLoadoutResponse result) => new(
+            result.SearchCompleteness.State,
+            result.SearchCompleteness.IsExhaustive,
+            result.SearchCoverage.ReferenceItemCount,
+            result.SearchCoverage.CandidateUniverseCount,
+            result.SearchCoverage.ExploredCombinationCount,
+            result.SearchCoverage.FeasibleCandidateCount,
+            result.SearchCoverage.RetainedCandidateCount,
+            result.SearchCoverage.Terminations,
+            result.SearchCompleteness.State switch
+            {
+                CompleteLoadoutSearchCompletenessState.Exhaustive => new(
+                    "The complete search finished within all configured limits.",
+                    "完整搜尋已在所有設定限制內完成。"),
+                CompleteLoadoutSearchCompletenessState.Bounded when
+                    result.SelectionMode == CompleteLoadoutSelectionMode
+                        .NoFeasibleCompleteLoadout => new(
+                    "No feasible complete loadout was found within the stated bounds. Increase the affected bound and calculate again to search further.",
+                    "在所述限制內未找到可行的完整配置；請提高受影響的限制並重新計算，以繼續搜尋。"),
+                CompleteLoadoutSearchCompletenessState.Bounded => new(
+                    "This is the closest result found within the stated bounds. Increase the affected bound and calculate again to search further.",
+                    "這是在所述限制內找到的最接近結果；請提高受影響的限制並重新計算，以繼續搜尋。"),
+                CompleteLoadoutSearchCompletenessState.Cancelled => new(
+                    "The complete search was cancelled; calculate again for a replacement result.",
+                    "完整搜尋已取消；請重新計算以取得替代結果。"),
+                _ => new("Search state unavailable.", "無法取得搜尋狀態。")
+            });
+
+    private static CompleteLoadoutEvidenceGapViewModel MapEvidenceGap(
+        CompleteLoadoutFeasibilityFactResponse fact,
+        IReadOnlyDictionary<int, string> skillNames)
+    {
+        var skill = fact.ReferenceSkillId.HasValue
+            ? SkillName(fact.ReferenceSkillId.Value, skillNames)
+            : null;
+        var subjectEnglish = skill ?? "The affected reference requirement";
+        var subjectChinese = skill ?? "受影響的參考需求";
+        return new CompleteLoadoutEvidenceGapViewModel(
+            fact.Status,
+            fact.Category,
+            fact.ReferenceSkillId,
+            fact.Status switch
+            {
+                CompleteLoadoutFeasibilityStatus.Unsatisfied => new(
+                    $"{subjectEnglish} does not satisfy a verified hard requirement.",
+                    $"{subjectChinese}不符合一項已驗證的硬性需求。"),
+                CompleteLoadoutFeasibilityStatus.Unknown => new(
+                    $"{subjectEnglish} needs evidence that is not currently available.",
+                    $"{subjectChinese}所需的證據目前無法取得。"),
+                CompleteLoadoutFeasibilityStatus.Unsupported => new(
+                    $"{subjectEnglish} is not supported by the current verified rule set.",
+                    $"目前已驗證規則集不支援{subjectChinese}。"),
+                CompleteLoadoutFeasibilityStatus.Conflicting => new(
+                    $"{subjectEnglish} has conflicting evidence.",
+                    $"{subjectChinese}的證據互相衝突。"),
+                _ => new(
+                    $"{subjectEnglish} is satisfied.",
+                    $"{subjectChinese}已符合。")
+            },
+            fact.Status == CompleteLoadoutFeasibilityStatus.Unsatisfied
+                ? new BilingualText(
+                    "Change the affected skill or preparation, then calculate again.",
+                    "請調整受影響的功法或準備，再重新計算。")
+                : new BilingualText(
+                    "Confirm the affected save or current-screen evidence, then calculate again.",
+                    "請確認受影響的存檔或目前畫面證據，再重新計算。"));
+    }
+
+    private static string SkillName(
+        int skillId,
+        IReadOnlyDictionary<int, string> skillNames) =>
+        skillNames.GetValueOrDefault(skillId, $"#{skillId}");
 
     private static TacticalSelectedLoadoutViewModel? MapSelectedLoadout(
         TacticalSelectedLoadoutResponse? selected,

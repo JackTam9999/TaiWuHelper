@@ -16,6 +16,10 @@ public static class UiText
             ["English"] = "英文",
             ["Chinese"] = "中文",
             ["Combat recommendation"] = "戰鬥推薦",
+            ["Legacy style comparison diagnostic"] =
+                "舊版風格比較診斷",
+            ["Migration detail only — this is not a second recommendation."] =
+                "僅供移轉診斷；這不是第二套建議。",
             ["Primary navigation"] = "主要導覽",
             ["Recommendations"] = "戰鬥推薦",
             ["Skill atlas"] = "功法圖鑑",
@@ -419,6 +423,8 @@ public static class UiText
                 "搜尋已設定的存檔、選擇目標，並比較三種有證據支持的運功方案。所有操作均由你在遊戲中手動完成。",
             ["Search the configured save, choose a target and compare two evidence-backed loadout approaches. Every instruction is performed manually by you in the game."] =
                 "搜尋已設定的存檔、選擇目標，並比較兩種有證據支持的運功取向。所有操作均由你在遊戲中手動完成。",
+            ["Search the configured save, choose a target and calculate one evidence-backed complete loadout. Every instruction is performed manually by you in the game."] =
+                "搜尋已設定的存檔、選擇目標，並計算一套有證據支持的完整運功配置。所有操作均由你在遊戲中手動完成。",
             ["TaiWu Helper cannot change the save, equip skills, or control the game."] =
                 "太吾助手不能修改存檔、裝備功法或控制遊戲。",
             ["Recommendation controls"] = "推薦設定",

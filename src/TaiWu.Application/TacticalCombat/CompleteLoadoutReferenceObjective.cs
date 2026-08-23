@@ -10,6 +10,12 @@ public enum CompleteLoadoutReferenceObjectiveKind
     RequestSupplied
 }
 
+public static class CompleteLoadoutReferenceIds
+{
+    public const string AntiMagicSound =
+        "ANTI_MAGIC_SOUND_COMPLETE_V1";
+}
+
 public sealed record CompleteLoadoutReferenceObjective
 {
     private CompleteLoadoutReferenceObjective(
@@ -68,7 +74,7 @@ public sealed record CompleteLoadoutReferenceObjective
 internal static class CompleteLoadoutReferenceCatalogue
 {
     internal const string AntiMagicSoundReferenceId =
-        "ANTI_MAGIC_SOUND_COMPLETE_V1";
+        CompleteLoadoutReferenceIds.AntiMagicSound;
 
     internal static CompleteLoadoutReference Resolve(
         string gameDataVersion,

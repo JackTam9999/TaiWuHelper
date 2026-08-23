@@ -556,7 +556,7 @@ coherent Application result and typed API response.
 
 ### E9-007 — Present one bilingual complete loadout and deviation plan
 
-**Status:** Planned
+**Status:** Complete
 
 **Priority:** P1
 
@@ -571,37 +571,37 @@ progressive evidence and legacy diagnostics.
 
 #### Acceptance criteria
 
-- [ ] The main result has one unambiguous heading and one selected-loadout
+- [x] The main result has one unambiguous heading and one selected-loadout
       identity.
-- [ ] `Exact reference`, `Closest feasible`, `Closest found within bounds`, and
+- [x] `Exact reference`, `Closest feasible`, `Closest found within bounds`, and
       `No feasible complete loadout` use distinct text, not color alone.
-- [ ] Every category shows requested, current, and selected use and cap where
+- [x] Every category shows requested, current, and selected use and cap where
       available.
-- [ ] Every skill row shows direction, effective cost, match or deviation
+- [x] Every skill row shows direction, effective cost, match or deviation
       state, verified tactical role or contribution-only reason, and concise
       explanation.
-- [ ] Selection mode and execution readiness are displayed separately; a
+- [x] Selection mode and execution readiness are displayed separately; a
       prepared exact reference lists every blocking manual step before showing
       its effects as available.
-- [ ] Universal generated, allocated, and unallocated states are presented
+- [x] Universal generated, allocated, and unallocated states are presented
       without treating zero unallocated as zero generated.
-- [ ] Substitutions and omissions link their reason to the affected reference
+- [x] Substitutions and omissions link their reason to the affected reference
       item; selected extras explain their verified tactical purpose or typed
       contribution-equivalent reason.
-- [ ] The manual change plan is compiled from the authoritative result and
+- [x] The manual change plan is compiled from the authoritative result and
       contains only information-only player actions.
-- [ ] Tactical timing remains available without appearing as a second loadout
+- [x] Tactical timing remains available without appearing as a second loadout
       recommendation.
-- [ ] Legacy comparison is hidden under a clearly labelled diagnostic
+- [x] Legacy comparison is hidden under a clearly labelled diagnostic
       disclosure and cannot visually compete with the primary answer.
-- [ ] Search truncation and unsupported evidence appear near the affected
+- [x] Search truncation and unsupported evidence appear near the affected
       result with actionable retry or evidence guidance.
-- [ ] English and Traditional Chinese use the same semantic structure and
+- [x] English and Traditional Chinese use the same semantic structure and
       expose no raw enum tokens or mixed fallback-language fragments.
-- [ ] Wide, narrow, 200% zoom, keyboard, screen-reader, focus, live-region,
+- [x] Wide, narrow, 200% zoom, keyboard, screen-reader, focus, live-region,
       print, and copy views preserve all complete facts without horizontal
       dependence.
-- [ ] Component and browser tests cover exact, closest, truncated, no-feasible,
+- [x] Component and browser tests cover exact, closest, truncated, no-feasible,
       incomplete-budget validation, conflict, apply, clear, cancellation, and
       failure states.
 
@@ -610,6 +610,20 @@ progressive evidence and legacy diagnostics.
 - A completed Epic 9 interaction section in the architecture or UI contract.
 - Bilingual wide and narrow screenshots using sanitized fixtures.
 - Focused component and browser verification.
+
+#### Evidence
+
+- [Reference-aware complete-loadout UI](../../architecture/REFERENCE-AWARE-COMPLETE-LOADOUT-UI.md).
+- Focused tactical component rendering: 35 passed, including exact, prepared,
+  closest-feasible, bounded, no-feasible, bilingual, mapper, live-state, and
+  legacy-suppression coverage.
+- API suite: 463 passed; architecture suite: 115 passed.
+- Full solution: 1,725 passed, 0 failed, and 25 guarded local-data integration
+  tests skipped.
+- Local English and Traditional Chinese browser verification at 1280 px and
+  390 px confirmed no horizontal dependence, one primary answer, concise
+  evidence disclosure, keyboard-focusable native diagnostics, and explicit
+  unavailable-use/known-cap presentation.
 
 ## Slice 8: Verification and completion
 

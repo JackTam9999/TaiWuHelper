@@ -576,18 +576,38 @@ public sealed partial class ArchitectureBoundaryTests
                 "Components",
                 "Recommendations",
                 "TacticalCombatPlan.razor"));
+        var completeComponent = File.ReadAllText(
+            Path.Combine(
+                repositoryRoot,
+                "TaiWuAPI",
+                "Components",
+                "Recommendations",
+                "CompleteLoadoutResult.razor"));
 
         Assert.Contains("@inject IRecommendTacticalCombat", page);
         Assert.DoesNotContain("@inject IRecommendCombatLoadout", page);
-        Assert.Contains("TacticalPlanningApiRequest().ToApplication", page);
+        Assert.Contains("new TacticalPlanningApiRequest", page);
+        Assert.Contains(
+            "CompleteLoadoutReferenceIds.AntiMagicSound",
+            page);
         Assert.Contains("DraftChanged=\"MarkTacticalDraftStale\"", page);
         Assert.Contains("TacticalPlanSurfaceState.ObservationReplaced", page);
-        Assert.Contains("_pendingFocusId = \"tactical-plan-heading\"", page);
+        Assert.Contains("\"complete-loadout-heading\"", page);
+        Assert.Contains("legacy-recommendation-diagnostic", page);
+        Assert.Contains("<CompleteLoadoutResult", component);
         Assert.Contains("<ol class=\"tactical-stage-list\">", component);
         Assert.Contains("<details class=\"tactical-step-evidence\">", component);
+        Assert.Contains("Selected-loadout identity", completeComponent);
+        Assert.Contains("Selection mode", completeComponent);
+        Assert.Contains("Execution readiness", completeComponent);
+        Assert.Contains("Requested, current, and selected", completeComponent);
+        Assert.Contains("Universal slots", completeComponent);
+        Assert.Contains("Substitutions and deviations", completeComponent);
+        Assert.Contains("aria-live=\"polite\"", completeComponent);
         Assert.DoesNotContain("type=\"checkbox\"", component);
         Assert.DoesNotContain("Execute", component);
         Assert.DoesNotContain("Equip", component);
+        Assert.DoesNotContain("@onclick", completeComponent);
     }
 
     [Fact]
@@ -600,6 +620,8 @@ public sealed partial class ArchitectureBoundaryTests
         Assert.Contains("@container (max-width: 959px)", css);
         Assert.Contains("@media (max-width: 620px)", css);
         Assert.Contains("overflow-wrap: anywhere", css);
+        Assert.Contains(".complete-category-list", css);
+        Assert.Contains(".complete-universal-grid", css);
         Assert.DoesNotContain(".tactical-plan {\n    width:", css);
     }
 

@@ -25,7 +25,7 @@
         <p class="eyebrow">@T("Read-only combat planning")</p>
         <h1>@T("Prepare for the fight before it starts.")</h1>
         <p class="hero-copy">
-            @T("Search the configured save, choose a target and compare two evidence-backed loadout approaches. Every instruction is performed manually by you in the game.")
+            @T("Search the configured save, choose a target and calculate one evidence-backed complete loadout. Every instruction is performed manually by you in the game.")
         </p>
     </div>
     <div class="boundary-card" role="note">
@@ -210,6 +210,22 @@
                                  ThreatSelected="SelectThreat" />
         }
 
+        @if (_tacticalModel is not null
+            || _tacticalSurfaceState != TacticalPlanSurfaceState.Unavailable)
+        {
+            <TacticalCombatPlan Model="_tacticalModel"
+                                SurfaceState="EffectiveTacticalSurfaceState"
+                                Language="Language" />
+        }
+
+        <details class="legacy-recommendation-diagnostic">
+            <summary>
+                <strong>@T("Legacy style comparison diagnostic")</strong>
+                <span>
+                    @T("Migration detail only — this is not a second recommendation.")
+                </span>
+            </summary>
+            <div class="legacy-recommendation-diagnostic-body">
         <div class="style-tabs" role="group" aria-label="@T("Recommendation styles")">
             @foreach (var style in _model.Styles.Where(style =>
                 RecommendationPolicyDisplay.IsVisible(style.Style)))
@@ -227,14 +243,6 @@
                 </button>
             }
         </div>
-
-        @if (_tacticalModel is not null
-            || _tacticalSurfaceState != TacticalPlanSurfaceState.Unavailable)
-        {
-            <TacticalCombatPlan Model="_tacticalModel"
-                                SurfaceState="EffectiveTacticalSurfaceState"
-                                Language="Language" />
-        }
 
         @if (_model.Comparison is not null)
         {
@@ -309,6 +317,8 @@
             </div>
             <SupportingDetails Details="supportingDetails" />
         }
+            </div>
+        </details>
     </section>
 }
 
@@ -593,7 +603,11 @@
         try
         {
             var tactical = await RecommendTacticalCombat.ExecuteAsync(
-                new TacticalPlanningApiRequest().ToApplication(
+                new TacticalPlanningApiRequest
+                {
+                    CompleteReferenceId =
+                        CompleteLoadoutReferenceIds.AntiMagicSound
+                }.ToApplication(
                     _saveFilePath,
                     _selectedTarget.CharacterId,
                     _form.Policy,
@@ -615,7 +629,9 @@
             _tacticalModel = tacticalModel;
             _tacticalTargetCharacterId = _selectedTarget.CharacterId;
             _tacticalSurfaceState = TacticalPlanSurfaceState.Ready;
-            _pendingFocusId = "tactical-plan-heading";
+            _pendingFocusId = tacticalModel.CompleteLoadout is null
+                ? "tactical-plan-heading"
+                : "complete-loadout-heading";
             PopulateObservationSkills(_model);
             _selection.Load(_model, _form.Policy);
             _pageState =

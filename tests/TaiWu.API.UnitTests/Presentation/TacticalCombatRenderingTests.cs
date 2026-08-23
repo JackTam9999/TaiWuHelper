@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TaiWu.Application.Localization;
 using TaiWu.Application.TacticalCombat;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.CombatRecommendations;
 using TaiWu.Domain.CombatSnapshots;
 using TaiWu.Domain.TacticalCombat;
@@ -104,6 +105,138 @@ public sealed partial class TacticalCombatRenderingTests
             Assert.Contains(exact, english);
             Assert.Contains(exact, chinese);
         }
+    }
+
+    [Fact]
+    public async Task Complete_exact_reference_is_the_single_primary_loadout_in_both_languages()
+    {
+        var model = Model() with
+        {
+            SelectedLoadout = SelectedLoadout(),
+            CompleteLoadout = CompleteLoadout(
+                CompleteLoadoutSelectionMode.ExactReference),
+            HasLegacyDiagnostic = true
+        };
+        var english = VisibleText(await RenderAsync(model));
+        var chinese = VisibleText(await RenderAsync(
+            model,
+            TaiwuLanguage.Chinese));
+
+        Assert.Contains("Complete combat loadout", english);
+        Assert.Contains("Exact reference", english);
+        Assert.Contains("Selection mode Exact reference", english);
+        Assert.Contains("Execution readiness Ready now", english);
+        Assert.Contains("Requested 9 / 10", english);
+        Assert.Contains("Current 8 / 10", english);
+        Assert.Contains("Selected 9 / 10", english);
+        Assert.Contains("Generated 8", english);
+        Assert.Contains("Allocated 8", english);
+        Assert.Contains("Unallocated 0", english);
+        Assert.Contains("Verified active attack role", english);
+        Assert.Contains("Exact match", english);
+        Assert.Contains(
+            "Tactical timing for the selected complete loadout",
+            english);
+        Assert.Contains(
+            "These timing notes do not select a second loadout",
+            english);
+        Assert.DoesNotContain("Exact selected loadout", english);
+        Assert.DoesNotContain("Reverse suppression", english);
+
+        Assert.Contains("完整運功配置", chinese);
+        Assert.Contains("完全符合參考配置", chinese);
+        Assert.Contains("選擇模式", chinese);
+        Assert.Contains("執行準備狀態", chinese);
+        Assert.Contains("要求 9 / 10", chinese);
+        Assert.Contains("目前 8 / 10", chinese);
+        Assert.Contains("所選 9 / 10", chinese);
+        Assert.Contains("產生 8", chinese);
+        Assert.Contains("已分配 8", chinese);
+        Assert.Contains("未分配 0", chinese);
+        Assert.Contains("已驗證的主動摧破角色", chinese);
+        Assert.Contains("完全符合", chinese);
+    }
+
+    [Theory]
+    [InlineData(
+        CompleteLoadoutSelectionMode.ClosestFeasible,
+        false,
+        CompleteLoadoutSearchCompletenessState.Exhaustive,
+        "Closest feasible complete loadout")]
+    [InlineData(
+        CompleteLoadoutSelectionMode.ClosestFeasible,
+        true,
+        CompleteLoadoutSearchCompletenessState.Bounded,
+        "Closest complete loadout found within bounds")]
+    [InlineData(
+        CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout,
+        false,
+        CompleteLoadoutSearchCompletenessState.Exhaustive,
+        "No feasible complete loadout")]
+    public async Task Complete_selection_outcomes_have_distinct_text(
+        CompleteLoadoutSelectionMode mode,
+        bool withinBounds,
+        CompleteLoadoutSearchCompletenessState searchState,
+        string expected)
+    {
+        var complete = CompleteLoadout(mode, withinBounds, searchState);
+        if (mode == CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout)
+        {
+            complete = complete with
+            {
+                ExecutionReadiness =
+                    CompleteLoadoutExecutionReadinessState.NotFeasible
+            };
+        }
+
+        var text = VisibleText(await RenderAsync(Model() with
+        {
+            Status = mode
+                == CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout
+                    ? TacticalCombatRecommendationStatus
+                        .NoFeasibleCompleteLoadout
+                    : TacticalCombatRecommendationStatus.Success,
+            CompleteLoadout = complete
+        }));
+
+        Assert.Contains(expected, text);
+        if (searchState == CompleteLoadoutSearchCompletenessState.Bounded)
+        {
+            Assert.Contains("Combination limit", text);
+            Assert.Contains("Increase the affected bound", text);
+        }
+    }
+
+    [Fact]
+    public async Task Prepared_complete_result_lists_manual_boundary_before_roles()
+    {
+        var complete = CompleteLoadout(
+            CompleteLoadoutSelectionMode.ExactReference) with
+        {
+            ExecutionReadiness = CompleteLoadoutExecutionReadinessState
+                .FeasibleAfterManualPreparation,
+            ManualPreparation =
+            [
+                new CompleteLoadoutManualStepViewModel(
+                    604,
+                    new BilingualText(
+                        "Complete the verified Reverse breakthrough/pages for Skill 604.",
+                        "完成 Skill 604 已驗證的逆練突破／書頁。"),
+                    new BilingualText(
+                        "Information only: change it manually and calculate again.",
+                        "僅供參考：請手動變更並重新計算。"))
+            ]
+        };
+        var text = VisibleText(await RenderAsync(Model() with
+        {
+            CompleteLoadout = complete
+        }));
+
+        Assert.Contains("Effects are not available yet", text);
+        Assert.Contains("Information only", text);
+        Assert.True(
+            text.IndexOf("Manual preparation required", StringComparison.Ordinal)
+            < text.IndexOf("Verified active attack role", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -504,6 +637,46 @@ public sealed partial class TacticalCombatRenderingTests
             item => item.Reason.English.Contains("RAW_", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void Mapper_projects_complete_reference_current_selected_and_role_facts()
+    {
+        var response = EmptyResponse() with
+        {
+            ExecutionContext = CompleteExecutionContext(),
+            CompleteLoadout = CompleteResponse(),
+            LegacyDiagnostic = new TacticalLegacyDiagnosticResponse(
+                IsMigrationDiagnostic: true,
+                ComparisonReference: "legacy:diagnostic")
+        };
+
+        var model = TacticalCombatViewModelMapper.Map(
+            response,
+            "霍劍嬋",
+            RecommendationPolicy.Balanced,
+            new Dictionary<int, string> { [604] = "逆金猊鎮魔刀" });
+
+        var complete = Assert.IsType<CompleteLoadoutViewModel>(
+            model.CompleteLoadout);
+        Assert.True(model.HasLegacyDiagnostic);
+        Assert.Equal("ANTI_MAGIC_SOUND_COMPLETE_V1", complete.ReferenceId);
+        var attack = Assert.Single(
+            complete.Categories,
+            item => item.Category == SkillCategory.Attack);
+        Assert.Equal((9, 10),
+            (attack.Requested!.Used, attack.Requested.Capacity));
+        Assert.Equal((8, 10),
+            (attack.Current!.Used, attack.Current.Capacity));
+        Assert.Equal((9, 10),
+            (attack.Selected!.Used, attack.Selected.Capacity));
+        var skill = Assert.Single(attack.Skills);
+        Assert.Equal("逆金猊鎮魔刀", skill.Name);
+        Assert.Equal(CompleteLoadoutDeviationKind.ExactMatch, skill.MatchState);
+        Assert.Contains("active attack", skill.Roles[0].English,
+            StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(8, complete.Universal.Current!.TotalSlots);
+        Assert.Equal(0, complete.Universal.Current.Unallocated);
+    }
+
     private static TacticalCombatViewModel Model() => new(
         TacticalCombatRecommendationStatus.Success,
         "霍劍嬋",
@@ -520,6 +693,149 @@ public sealed partial class TacticalCombatRenderingTests
         CandidateGroups(),
         [Evidence()],
         "ABCDEF123456");
+
+    private static CompleteLoadoutViewModel CompleteLoadout(
+        CompleteLoadoutSelectionMode mode,
+        bool withinBounds = false,
+        CompleteLoadoutSearchCompletenessState searchState =
+            CompleteLoadoutSearchCompletenessState.Exhaustive)
+    {
+        var budgets = new Dictionary<SkillCategory, (int used, int capacity)>
+        {
+            [SkillCategory.Neigong] = (6, 6),
+            [SkillCategory.Attack] = (9, 10),
+            [SkillCategory.Agility] = (7, 7),
+            [SkillCategory.Defense] = (8, 9),
+            [SkillCategory.Assistance] = (4, 4)
+        };
+        var categories = Enum.GetValues<SkillCategory>()
+            .Select(category =>
+            {
+                var budget = budgets[category];
+                IReadOnlyList<CompleteLoadoutSkillViewModel> skills =
+                    category == SkillCategory.Attack
+                        ?
+                        [
+                            new CompleteLoadoutSkillViewModel(
+                                604,
+                                604,
+                                "Selected attack skill",
+                                "Selected attack skill",
+                                category,
+                                PracticeDirection.Reverse,
+                                3,
+                                mode == CompleteLoadoutSelectionMode
+                                    .ExactReference
+                                        ? CompleteLoadoutDeviationKind.ExactMatch
+                                        : CompleteLoadoutDeviationKind.Replacement,
+                                IsSelected: mode != CompleteLoadoutSelectionMode
+                                    .NoFeasibleCompleteLoadout,
+                                [new BilingualText(
+                                    "Verified active attack role",
+                                    "已驗證的主動摧破角色")],
+                                new BilingualText(
+                                    "Matches or replaces the affected reference item through verified evidence.",
+                                    "依已驗證證據符合或替代受影響的參考功法。"))
+                        ]
+                        : [];
+                return new CompleteLoadoutCategoryViewModel(
+                    category,
+                    new CompleteLoadoutBudgetViewModel(
+                        budget.used,
+                        budget.capacity,
+                        budget.capacity - budget.used),
+                    new CompleteLoadoutBudgetViewModel(
+                        Math.Max(0, budget.used - 1),
+                        budget.capacity,
+                        budget.capacity - Math.Max(0, budget.used - 1)),
+                    mode == CompleteLoadoutSelectionMode
+                        .NoFeasibleCompleteLoadout
+                            ? null
+                            : new CompleteLoadoutBudgetViewModel(
+                                budget.used,
+                                budget.capacity,
+                                budget.capacity - budget.used),
+                    skills);
+            })
+            .ToArray();
+        var universal = new CompleteLoadoutUniversalViewModel(
+            8, 2, 4, 0, 2, 0);
+        var deviations = mode == CompleteLoadoutSelectionMode.ExactReference
+            ? Array.Empty<CompleteLoadoutDeviationViewModel>()
+            :
+            [
+                new CompleteLoadoutDeviationViewModel(
+                    CompleteLoadoutDeviationKind.Replacement,
+                    SkillCategory.Attack,
+                    601,
+                    604,
+                    new BilingualText(
+                        "Selected attack skill replaces the requested attack skill.",
+                        "所選摧破功法替代要求的摧破功法。"),
+                    new BilingualText(
+                        "This difference belongs to the authoritative selected result.",
+                        "此差異屬於目前的權威所選結果。"))
+            ];
+        var evidence = mode == CompleteLoadoutSelectionMode.ExactReference
+            ? Array.Empty<CompleteLoadoutEvidenceGapViewModel>()
+            :
+            [
+                new CompleteLoadoutEvidenceGapViewModel(
+                    CompleteLoadoutFeasibilityStatus.Unsatisfied,
+                    SkillCategory.Attack,
+                    601,
+                    new BilingualText(
+                        "The requested attack skill does not satisfy a verified hard requirement.",
+                        "要求的摧破功法不符合一項已驗證的硬性需求。"),
+                    new BilingualText(
+                        "Change the affected skill or preparation, then calculate again.",
+                        "請調整受影響的功法或準備，再重新計算。"))
+            ];
+        return new CompleteLoadoutViewModel(
+            new string('9', 64),
+            "ANTI_MAGIC_SOUND_COMPLETE_V1",
+            mode,
+            mode == CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout
+                ? CompleteLoadoutExecutionReadinessState.NotFeasible
+                : CompleteLoadoutExecutionReadinessState.ReadyNow,
+            withinBounds,
+            categories,
+            new CompleteLoadoutUniversalComparisonViewModel(
+                universal,
+                new CompleteLoadoutUniversalViewModel(8, 1, 4, 1, 2, 0),
+                mode == CompleteLoadoutSelectionMode
+                    .NoFeasibleCompleteLoadout
+                        ? null
+                        : universal),
+            deviations,
+            ManualPreparation: [],
+            Search: new CompleteLoadoutSearchViewModel(
+                searchState,
+                searchState
+                    == CompleteLoadoutSearchCompletenessState.Exhaustive,
+                ReferenceItemCount: 22,
+                CandidateUniverseCount: 84,
+                ExploredCombinationCount: 31,
+                FeasibleCandidateCount: mode
+                    == CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout
+                        ? 0
+                        : 9,
+                RetainedCandidateCount: mode
+                    == CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout
+                        ? 0
+                        : 9,
+                searchState == CompleteLoadoutSearchCompletenessState.Bounded
+                    ? [CompleteLoadoutSearchTerminationKind.CombinationLimit]
+                    : [],
+                searchState == CompleteLoadoutSearchCompletenessState.Bounded
+                    ? new BilingualText(
+                        "Increase the affected bound and calculate again.",
+                        "請提高受影響的限制並重新計算。")
+                    : new BilingualText(
+                        "The complete search finished within all configured limits.",
+                        "完整搜尋已在所有設定限制內完成。")),
+            EvidenceGaps: evidence);
+    }
 
     private static TacticalSelectedLoadoutViewModel SelectedLoadout() => new(
         new string('E', 64),
@@ -610,6 +926,156 @@ public sealed partial class TacticalCombatRenderingTests
             SearchElapsedMilliseconds: null,
             CapturedAtUtc: null,
             LatestObservationAtUtc: null));
+
+    private static TacticalExecutionContextResponse CompleteExecutionContext()
+        => new(
+            new string('7', 64),
+            TacticalRuleSetResolutionStatus.Resolved,
+            [],
+            [
+                new TacticalContextFactResponse(
+                    "SLOT_BUDGETS",
+                    TacticalContextFactState.Available,
+                    TacticalContextOrigin.SaveSnapshot,
+                    TacticalContextAvailability.FixedForRequest,
+                    "SLOT_BUDGETS_CAPTURED",
+                    [],
+                    new TacticalContextValueResponse(
+                        "SLOT_BUDGETS",
+                        SlotBudgets:
+                        [
+                            new TacticalSlotBudgetResponse(
+                                SkillCategory.Neigong, true, 5, 6, null),
+                            new TacticalSlotBudgetResponse(
+                                SkillCategory.Attack, true, 8, 10, null),
+                            new TacticalSlotBudgetResponse(
+                                SkillCategory.Agility, true, 6, 7, null),
+                            new TacticalSlotBudgetResponse(
+                                SkillCategory.Defense, true, 7, 9, null),
+                            new TacticalSlotBudgetResponse(
+                                SkillCategory.Assistance, true, 3, 4, null)
+                        ])),
+                new TacticalContextFactResponse(
+                    "UNIVERSAL_SLOT_ALLOCATION",
+                    TacticalContextFactState.Available,
+                    TacticalContextOrigin.SaveSnapshot,
+                    TacticalContextAvailability.FixedForRequest,
+                    "UNIVERSAL_SLOT_ALLOCATION_CAPTURED",
+                    [],
+                    new TacticalContextValueResponse(
+                        "UNIVERSAL_SLOT_ALLOCATION",
+                        UniversalSlots: new GenericSlotPlanResponse(
+                            8, 2, 4, 0, 2)))
+            ],
+            Proposed: []);
+
+    private static CompleteLoadoutResponse CompleteResponse()
+    {
+        var budgets = new[]
+        {
+            new CompleteLoadoutBudgetResponse(
+                SkillCategory.Neigong, 6, 6, 0),
+            new CompleteLoadoutBudgetResponse(
+                SkillCategory.Attack, 9, 10, 1),
+            new CompleteLoadoutBudgetResponse(
+                SkillCategory.Agility, 7, 7, 0),
+            new CompleteLoadoutBudgetResponse(
+                SkillCategory.Defense, 8, 9, 1),
+            new CompleteLoadoutBudgetResponse(
+                SkillCategory.Assistance, 4, 4, 0)
+        };
+        var universal = new CompleteLoadoutUniversalResponse(
+            8, 2, 4, 0, 2, 0);
+        var referenceItem = new CompleteLoadoutReferenceItemResponse(
+            604,
+            SkillCategory.Attack,
+            CompleteLoadoutDirectionRequirementState.Exact,
+            PracticeDirection.Reverse,
+            CompleteLoadoutEffectiveCostState.Known,
+            3,
+            [new CompleteLoadoutRoleIntentResponse(
+                CompleteLoadoutRoleIntentKind.Tactical,
+                "VERIFIED_ATTACK_ROLE",
+                SkillCategory.Attack,
+                "ATTACK_ROLE")]);
+        var selectedSkill = new CompleteLoadoutSkillResponse(
+            604,
+            SkillCategory.Attack,
+            PracticeDirection.Reverse,
+            3,
+            [new CompleteLoadoutRoleAssignmentResponse(
+                "ATTACK_ROLE",
+                TacticalRoleUseKind.ActiveAttack)]);
+        return new CompleteLoadoutResponse(
+            new string('9', 64),
+            CompleteLoadoutSelectionMode.ExactReference,
+            CompleteLoadoutExecutionReadinessState.ReadyNow,
+            IsClosestFoundWithinBounds: false,
+            new CompleteLoadoutReferenceResponse(
+                CompleteLoadoutReferenceSourceKind.VerifiedTargetObjective,
+                "ANTI_MAGIC_SOUND_COMPLETE_V1",
+                "historical-version",
+                new string('8', 64),
+                CompleteLoadoutPreparationHorizon.VerifiedManualPreparation,
+                [referenceItem],
+                budgets,
+                universal),
+            new CompleteLoadoutFeasibilityResponse(
+                CompleteLoadoutFeasibilityStatus.Satisfied,
+                new string('6', 64),
+                []),
+            new CompleteSelectedLoadoutResponse(
+                new string('5', 64),
+                budgets.Select(budget =>
+                    new CompleteLoadoutCategoryResponse(
+                        budget.Category,
+                        budget,
+                        budget.Category == SkillCategory.Attack
+                            ? [selectedSkill]
+                            : [])).ToArray(),
+                universal,
+                ActiveDefenseSkillId: null,
+                ActiveAgilitySkillId: null,
+                TacticalCoverage: []),
+            [new CompleteLoadoutDeviationResponse(
+                CompleteLoadoutDeviationKind.ExactMatch,
+                "EXACT_MATCH",
+                SkillCategory.Attack,
+                ReferenceSkillId: 604,
+                PracticeDirection.Reverse,
+                SelectedSkillId: 604,
+                PracticeDirection.Reverse,
+                ExpectedBudget: null,
+                SelectedBudget: null,
+                ExpectedUniversal: null,
+                SelectedUniversal: null,
+                UnresolvedStatus: null,
+                EvidenceReferences: [])],
+            ManualPreparation: [],
+            new CompleteLoadoutSearchCompletenessResponse(
+                CompleteLoadoutSearchCompletenessState.Exhaustive,
+                ReasonCode: null,
+                IsExhaustive: true),
+            new CompleteLoadoutSearchCoverageResponse(
+                MaximumReferenceItems: 32,
+                MaximumDeterministicVariants: 128,
+                MaximumOptions: 32,
+                MaximumExploredCombinations: 65_536,
+                MaximumElapsedMilliseconds: 2_000,
+                MaximumResults: 256,
+                ReferenceItemCount: 1,
+                ExactReferenceEvaluated: true,
+                CandidateDiscoveryCompleted: true,
+                GeneratedDeterministicVariantCount: 0,
+                EvaluatedDeterministicVariantCount: 0,
+                CandidateUniverseCount: 1,
+                SearchedOptionCount: 1,
+                ExploredCombinationCount: 1,
+                FeasibleCandidateCount: 1,
+                RetainedCandidateCount: 1,
+                Terminations: [],
+                ElapsedMilliseconds: 1));
+    }
 
     private static TacticalCandidateResponse Candidate(
         int skillId,

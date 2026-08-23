@@ -1,0 +1,508 @@
+@using TaiWu.Application.Localization
+@using Microsoft.AspNetCore.Components.Rendering
+@using TaiWu.Domain.CompleteLoadouts
+@using TaiWu.Domain.CombatSnapshots
+@using TaiWuAPI.Localization
+@using TaiWuAPI.Presentation
+
+<section class="complete-loadout"
+         aria-labelledby="complete-loadout-heading"
+         data-selection-mode="@Model.SelectionMode">
+    <header class="complete-loadout-header">
+        <div>
+            <p class="eyebrow">@Text("Authoritative result", "權威結果")</p>
+            <h4 id="complete-loadout-heading" tabindex="-1">
+                @Text("Complete combat loadout", "完整運功配置")
+            </h4>
+            <p class="complete-loadout-identity">
+                <span>@(Model.HasSelectedLoadout
+                    ? Text("Selected-loadout identity", "所選配置識別")
+                    : Text("Result identity", "結果識別"))</span>
+                <span class="complete-loadout-fingerprint">
+                    @Model.FingerprintPrefix
+                </span>
+            </p>
+        </div>
+        <div class="complete-loadout-outcome"
+             role="status"
+             aria-live="polite"
+             aria-atomic="true">
+            <strong>@SelectionHeading</strong>
+            <span>@SelectionExplanation</span>
+        </div>
+    </header>
+
+    <dl class="complete-loadout-statuses">
+        <div>
+            <dt>@Text("Selection mode", "選擇模式")</dt>
+            <dd>@SelectionModeText</dd>
+        </div>
+        <div>
+            <dt>@Text("Execution readiness", "執行準備狀態")</dt>
+            <dd>@ReadinessText</dd>
+        </div>
+        <div>
+            <dt>@Text("Reference", "參考配置")</dt>
+            <dd>@Text(
+                "Verified complete-loadout objective",
+                "已驗證的完整配置目標")</dd>
+        </div>
+        <div>
+            <dt>@Text("Complete search", "完整搜尋")</dt>
+            <dd>@SearchStateText</dd>
+        </div>
+    </dl>
+
+    @if (Model.ExecutionReadiness
+        == CompleteLoadoutExecutionReadinessState
+            .FeasibleAfterManualPreparation)
+    {
+        <section class="complete-manual-plan"
+                 aria-labelledby="complete-manual-plan-heading">
+            <div class="complete-section-heading">
+                <div>
+                    <p class="eyebrow">@Text("Before effects are available", "效果生效前")</p>
+                    <h5 id="complete-manual-plan-heading">
+                        @Text("Manual preparation required", "需要手動準備")
+                    </h5>
+                </div>
+                <strong>@Text(
+                    "Effects are not available yet",
+                    "效果目前尚未生效")</strong>
+            </div>
+            <ol>
+                @foreach (var step in Model.ManualPreparation)
+                {
+                    <li>
+                        <strong>@step.Action.For(Language)</strong>
+                        <small>@step.Boundary.For(Language)</small>
+                    </li>
+                }
+            </ol>
+        </section>
+    }
+
+    @if (Model.Search.State != CompleteLoadoutSearchCompletenessState.Exhaustive)
+    {
+        <aside class="complete-search-notice"
+               role="note"
+               aria-labelledby="complete-search-notice-heading">
+            <strong id="complete-search-notice-heading">
+                @SearchStateText
+            </strong>
+            <span>@Model.Search.Guidance.For(Language)</span>
+            @if (Model.Search.Terminations.Count > 0)
+            {
+                <span>
+                    @Text("Limits reached", "已達限制"):
+                    @string.Join(", ", Model.Search.Terminations.Select(SearchTermination))
+                </span>
+            }
+        </aside>
+    }
+
+    @if (Model.EvidenceGaps.Count > 0)
+    {
+        <aside class="complete-evidence-summary"
+               aria-labelledby="complete-evidence-summary-heading">
+            <div>
+                <strong id="complete-evidence-summary-heading">
+                    @Text("Reference evidence needs attention", "參考配置證據需要處理")
+                </strong>
+                <span>
+                    @Model.EvidenceGaps.Count
+                    @Text(" affected check(s)", " 項受影響檢查")
+                </span>
+            </div>
+            <p>
+                @Text(
+                    "Affected skills are marked below. Confirm current-screen or save evidence, adjust preparation where required, and calculate again.",
+                    "受影響的功法已在下方標示；請確認目前畫面或存檔證據、按需要調整準備，再重新計算。")
+            </p>
+        </aside>
+    }
+
+    <section class="complete-category-section"
+             aria-labelledby="complete-category-heading">
+        <div class="complete-section-heading">
+            <div>
+                <p class="eyebrow">@Text("Five-category fit", "五類配置核對")</p>
+                <h5 id="complete-category-heading">
+                    @Text("Requested, current, and selected", "要求、目前與所選配置")
+                </h5>
+            </div>
+        </div>
+
+        <div class="complete-category-list">
+            @foreach (var category in Model.Categories)
+            {
+                <article class="complete-category-card">
+                    <h6>@UiText.Get(Language, category.Category.ToString())</h6>
+                    <dl class="complete-budget-comparison">
+                        @Budget(Text("Requested", "要求"), category.Requested)
+                        @Budget(Text("Current", "目前"), category.Current)
+                        @Budget(Text("Selected", "所選"), category.Selected)
+                    </dl>
+
+                    @if (category.Skills.Count > 0)
+                    {
+                        <ul class="complete-skill-list">
+                            @foreach (var skill in category.Skills)
+                            {
+                                <li class="@(skill.IsSelected
+                                    ? "complete-skill-selected"
+                                    : "complete-skill-unselected")">
+                                    <div class="complete-skill-heading">
+                                        <strong>@skill.Name</strong>
+                                        <span class="complete-match-state">
+                                            @Match(skill.MatchState)
+                                        </span>
+                                    </div>
+                                    <dl>
+                                        <div>
+                                            <dt>@Text("Direction", "方向")</dt>
+                                            <dd>@Direction(skill.Direction)</dd>
+                                        </div>
+                                        <div>
+                                            <dt>@Text("Effective cost", "有效成本")</dt>
+                                            <dd>@Value(skill.EffectiveCost)</dd>
+                                        </div>
+                                        <div>
+                                            <dt>@Text("Placement", "配置狀態")</dt>
+                                            <dd>@(skill.IsSelected
+                                                ? Text("Selected", "已選")
+                                                : Text("Not selected", "未選"))</dd>
+                                        </div>
+                                    </dl>
+                                    <ul class="complete-role-list">
+                                        @foreach (var role in skill.Roles)
+                                        {
+                                            <li>@role.For(Language)</li>
+                                        }
+                                    </ul>
+                                    <p>@skill.Explanation.For(Language)</p>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </article>
+            }
+        </div>
+    </section>
+
+    @if (Model.EvidenceGaps.Count > 0)
+    {
+        <details class="complete-evidence-gaps">
+            <summary>
+                @Text("Reference feasibility evidence", "參考配置可行性證據")
+                <span>@Model.EvidenceGaps.Count</span>
+            </summary>
+            <h5 id="complete-evidence-gaps-heading">
+                @Text("Affected checks and next actions", "受影響檢查與後續操作")
+            </h5>
+            <ul>
+                @foreach (var gap in Model.EvidenceGaps)
+                {
+                    <li>
+                        <strong>@Feasibility(gap.Status)</strong>
+                        <span>@gap.Summary.For(Language)</span>
+                        <small>@gap.Guidance.For(Language)</small>
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+
+    <section class="complete-universal-section"
+             aria-labelledby="complete-universal-heading">
+        <div class="complete-section-heading">
+            <div>
+                <p class="eyebrow">@Text("Capacity source", "容量來源")</p>
+                <h5 id="complete-universal-heading">
+                    @Text("Universal slots", "萬用格")
+                </h5>
+            </div>
+        </div>
+        <div class="complete-universal-grid">
+            @Universal(Text("Requested", "要求"), Model.Universal.Requested)
+            @Universal(Text("Current", "目前"), Model.Universal.Current)
+            @Universal(Text("Selected", "所選"), Model.Universal.Selected)
+        </div>
+    </section>
+
+    @if (Model.Deviations.Count > 0)
+    {
+        <section class="complete-deviation-section"
+                 aria-labelledby="complete-deviation-heading">
+            <h5 id="complete-deviation-heading">
+                @Text("Substitutions and deviations", "替代與差異")
+            </h5>
+            <ul>
+                @foreach (var deviation in Model.Deviations)
+                {
+                    <li>
+                        <strong>@Match(deviation.Kind)</strong>
+                        <span>@deviation.Summary.For(Language)</span>
+                        <small>@deviation.Guidance.For(Language)</small>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <details class="complete-search-details">
+        <summary>@Text("Complete-search coverage", "完整搜尋範圍")</summary>
+        <dl>
+            @Count(Text("Reference skills", "參考功法"), Model.Search.ReferenceItemCount)
+            @Count(Text("Candidate universe", "候選全集"), Model.Search.CandidateUniverseCount)
+            @Count(Text("Combinations explored", "已探索組合"), Model.Search.ExploredCombinationCount)
+            @Count(Text("Feasible", "可行"), Model.Search.FeasibleCandidateCount)
+            @Count(Text("Retained", "已保留"), Model.Search.RetainedCandidateCount)
+        </dl>
+        <p>@Model.Search.Guidance.For(Language)</p>
+    </details>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public CompleteLoadoutViewModel Model { get; set; } = default!;
+
+    [Parameter]
+    public TaiwuLanguage Language { get; set; } = TaiwuLanguage.English;
+
+    private string SelectionHeading => Model.SelectionMode switch
+    {
+        CompleteLoadoutSelectionMode.ExactReference =>
+            Text("Exact reference", "完全符合參考配置"),
+        CompleteLoadoutSelectionMode.ClosestFeasible when
+            Model.IsClosestFoundWithinBounds =>
+            Text(
+                "Closest complete loadout found within bounds",
+                "限制內找到的最接近完整配置"),
+        CompleteLoadoutSelectionMode.ClosestFeasible =>
+            Text("Closest feasible complete loadout", "最接近的可行完整配置"),
+        CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout =>
+            Text("No feasible complete loadout", "沒有可行的完整配置"),
+        _ => Text("Complete-loadout result", "完整配置結果")
+    };
+
+    private string SelectionExplanation => Model.SelectionMode switch
+    {
+        CompleteLoadoutSelectionMode.ExactReference => Text(
+            "The selected skills, directions, costs, budgets, and universal allocation match the reference.",
+            "所選功法、方向、成本、類別容量及萬用格分配均符合參考配置。"),
+        CompleteLoadoutSelectionMode.ClosestFeasible when
+            Model.IsClosestFoundWithinBounds => Text(
+            "The exact reference is not currently feasible; this is the closest verified result found before a search limit was reached.",
+            "參考配置目前不可行；這是在搜尋達到限制前找到、最接近且已驗證的結果。"),
+        CompleteLoadoutSelectionMode.ClosestFeasible => Text(
+            "The exact reference is not currently feasible; the completed search selected the closest verified alternative.",
+            "參考配置目前不可行；完整搜尋已選出最接近且已驗證的替代方案。"),
+        CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout => Text(
+            "No complete candidate passed every required hard gate. Review the evidence and preparation guidance below.",
+            "沒有完整候選方案通過所有必要硬性條件；請查看下方證據與準備指引。"),
+        _ => Text("Review the result details below.", "請查看下方結果詳情。")
+    };
+
+    private string SelectionModeText => Model.SelectionMode switch
+    {
+        CompleteLoadoutSelectionMode.ExactReference =>
+            Text("Exact reference", "完全符合參考配置"),
+        CompleteLoadoutSelectionMode.ClosestFeasible =>
+            Text("Closest feasible", "最接近的可行配置"),
+        CompleteLoadoutSelectionMode.NoFeasibleCompleteLoadout =>
+            Text("No feasible complete loadout", "沒有可行的完整配置"),
+        _ => Text("Unavailable", "無法取得")
+    };
+
+    private string ReadinessText => Model.ExecutionReadiness switch
+    {
+        CompleteLoadoutExecutionReadinessState.ReadyNow =>
+            Text("Ready now", "現在可用"),
+        CompleteLoadoutExecutionReadinessState.FeasibleAfterManualPreparation =>
+            Text("Feasible after manual preparation", "手動準備後可行"),
+        CompleteLoadoutExecutionReadinessState.NotFeasible =>
+            Text("Not feasible", "不可行"),
+        _ => Text("Unavailable", "無法取得")
+    };
+
+    private string SearchStateText => Model.Search.State switch
+    {
+        CompleteLoadoutSearchCompletenessState.Exhaustive =>
+            Text("Exhaustive", "已完整搜尋"),
+        CompleteLoadoutSearchCompletenessState.Bounded =>
+            Text("Bounded", "受限制"),
+        CompleteLoadoutSearchCompletenessState.Cancelled =>
+            Text("Cancelled", "已取消"),
+        _ => Text("Unavailable", "無法取得")
+    };
+
+    private RenderFragment Budget(
+        string label,
+        CompleteLoadoutBudgetViewModel? budget) => builder =>
+    {
+        builder.OpenElement(0, "div");
+        builder.OpenElement(1, "dt");
+        builder.AddContent(2, label);
+        builder.CloseElement();
+        builder.OpenElement(3, "dd");
+        builder.AddContent(4, BudgetValue(budget));
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    private RenderFragment Universal(
+        string label,
+        CompleteLoadoutUniversalViewModel? allocation) => builder =>
+    {
+        builder.OpenElement(0, "article");
+        builder.OpenElement(1, "h6");
+        builder.AddContent(2, label);
+        builder.CloseElement();
+        if (allocation is null)
+        {
+            builder.OpenElement(3, "p");
+            builder.AddContent(4, Text("Unavailable", "無法取得"));
+            builder.CloseElement();
+        }
+        else
+        {
+            builder.OpenElement(5, "dl");
+            AddUniversalValue(builder, 6, Text("Generated", "產生"), allocation.TotalSlots);
+            AddUniversalValue(builder, 12, Text("Allocated", "已分配"), allocation.Allocated);
+            AddUniversalValue(builder, 18, Text("Unallocated", "未分配"), allocation.Unallocated);
+            AddUniversalValue(builder, 24, Text("Attack", "摧破"), allocation.Attack);
+            AddUniversalValue(builder, 30, Text("Agility", "輕靈"), allocation.Agility);
+            AddUniversalValue(builder, 36, Text("Defense", "護體"), allocation.Defense);
+            AddUniversalValue(builder, 42, Text("Assistance", "奇竅"), allocation.Assistance);
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+    };
+
+    private static void AddUniversalValue(
+        RenderTreeBuilder builder,
+        int sequence,
+        string label,
+        int value)
+    {
+        builder.OpenElement(sequence, "div");
+        builder.OpenElement(sequence + 1, "dt");
+        builder.AddContent(sequence + 2, label);
+        builder.CloseElement();
+        builder.OpenElement(sequence + 3, "dd");
+        builder.AddContent(sequence + 4, value);
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private RenderFragment Count(string label, int value) => builder =>
+    {
+        builder.OpenElement(0, "div");
+        builder.OpenElement(1, "dt");
+        builder.AddContent(2, label);
+        builder.CloseElement();
+        builder.OpenElement(3, "dd");
+        builder.AddContent(4, value);
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    private string Match(CompleteLoadoutDeviationKind kind) => kind switch
+    {
+        CompleteLoadoutDeviationKind.ExactMatch =>
+            Text("Exact match", "完全符合"),
+        CompleteLoadoutDeviationKind.DirectionChange =>
+            Text("Direction changed", "方向已變更"),
+        CompleteLoadoutDeviationKind.Replacement =>
+            Text("Substitution", "替代功法"),
+        CompleteLoadoutDeviationKind.Omission =>
+            Text("Omitted", "已省略"),
+        CompleteLoadoutDeviationKind.SelectedExtra =>
+            Text("Selected extra", "額外選入"),
+        CompleteLoadoutDeviationKind.EffectiveCostChange =>
+            Text("Cost changed", "成本已變更"),
+        CompleteLoadoutDeviationKind.UniversalAllocationChange =>
+            Text("Universal allocation changed", "萬用格分配已變更"),
+        CompleteLoadoutDeviationKind.CategoryCapacityChange =>
+            Text("Category budget changed", "類別容量已變更"),
+        CompleteLoadoutDeviationKind.UnresolvedEvidence =>
+            Text("Evidence unresolved", "證據未解決"),
+        _ => Text("Deviation", "差異")
+    };
+
+    private string Feasibility(CompleteLoadoutFeasibilityStatus status) =>
+        status switch
+        {
+            CompleteLoadoutFeasibilityStatus.Satisfied =>
+                Text("Satisfied", "已符合"),
+            CompleteLoadoutFeasibilityStatus.Unsatisfied =>
+                Text("Unsatisfied", "未符合"),
+            CompleteLoadoutFeasibilityStatus.Unknown =>
+                Text("Evidence unavailable", "證據無法取得"),
+            CompleteLoadoutFeasibilityStatus.Unsupported =>
+                Text("Unsupported", "不支援"),
+            CompleteLoadoutFeasibilityStatus.Conflicting =>
+                Text("Conflicting evidence", "證據衝突"),
+            _ => Text("Unavailable", "無法取得")
+        };
+
+    private string SearchTermination(
+        CompleteLoadoutSearchTerminationKind termination) => termination switch
+        {
+            CompleteLoadoutSearchTerminationKind.ReferenceItemLimit =>
+                Text("Reference-item limit", "參考項目上限"),
+            CompleteLoadoutSearchTerminationKind.DeterministicVariantLimit =>
+                Text("Deterministic-variant limit", "確定性變體上限"),
+            CompleteLoadoutSearchTerminationKind.OptionLimit =>
+                Text("Option limit", "選項上限"),
+            CompleteLoadoutSearchTerminationKind.CombinationLimit =>
+                Text("Combination limit", "組合上限"),
+            CompleteLoadoutSearchTerminationKind.ElapsedLimit =>
+                Text("Time limit", "時間上限"),
+            CompleteLoadoutSearchTerminationKind.ResultLimit =>
+                Text("Result limit", "結果上限"),
+            CompleteLoadoutSearchTerminationKind.Cancelled =>
+                Text("Cancelled", "已取消"),
+            _ => Text("Configured limit", "設定限制")
+        };
+
+    private string Direction(PracticeDirection? direction) => direction.HasValue
+        ? TacticalCombatUiText.Direction(Language, direction.Value)
+        : Text("Unavailable", "無法取得");
+
+    private string Value(int? value) => value?.ToString()
+        ?? Text("Unavailable", "無法取得");
+
+    private string BudgetValue(CompleteLoadoutBudgetViewModel? budget)
+    {
+        if (budget is null)
+        {
+            return Text("Unavailable", "無法取得");
+        }
+
+        if (budget.Used.HasValue && budget.Capacity.HasValue)
+        {
+            return $"{budget.Used.Value} / {budget.Capacity.Value}";
+        }
+
+        if (budget.Capacity.HasValue)
+        {
+            return Text(
+                $"Use unavailable · cap {budget.Capacity.Value}",
+                $"用量無法取得 · 上限 {budget.Capacity.Value}");
+        }
+
+        if (budget.Used.HasValue)
+        {
+            return Text(
+                $"Use {budget.Used.Value} · cap unavailable",
+                $"用量 {budget.Used.Value} · 上限無法取得");
+        }
+
+        return Text("Unavailable", "無法取得");
+    }
+
+    private string Text(string english, string chinese) =>
+        Language == TaiwuLanguage.Chinese ? chinese : english;
+}
