@@ -4,7 +4,7 @@
 
 `CombatSkillStudyDetailDecoder` is an Infrastructure mapper for the verified
 GameData product version
-`1.0.0+68032f25c1d54dd4fb8fc65b7156e95bf87ec99a`. The character-progress reader
+`1.0.0+3918df411fc7c67fdc7f0094ca8619eacfe9da20`. The character-progress reader
 selects it only after detecting that exact version. Calling the decoder with
 another version returns no detail map, adds the typed
 `STUDY_DETAIL_VERSION_UNSUPPORTED` warning, and leaves completeness,
@@ -78,3 +78,8 @@ Two reads returned the same 506-skill overlay. Skill `456` contained all 15
 read details with the five Reverse details active; skill `498` contained the
 exact 15-detail missing list. The save, loaded GameData files, and both relevant
 language resources had identical fingerprints before and after.
+
+The same fifteen-bit page contract and installed localization keys were
+reverified for the `3918df41` runtime on 2026-08-23 through the current-version
+tactical evidence and the joined-atlas read-only integration. Unknown future
+versions remain unsupported.

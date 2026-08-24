@@ -19,7 +19,7 @@ retain the full before/after SHA-256 verification described above.
 
 The verified mapping is restricted to the main GameData domain assembly's
 product version
-`1.0.0+68032f25c1d54dd4fb8fc65b7156e95bf87ec99a`. Other versions return the
+`1.0.0+3918df411fc7c67fdc7f0094ca8619eacfe9da20`. Other versions return the
 typed `UnsupportedVersion` result before the save is opened.
 
 ## Mapped progress
@@ -126,3 +126,10 @@ Two reads produced the same stable 501-entry overlay and verified representative
 learned zero-state, Direct, Reverse, activated, equipped, and ready-to-break-out
 states. Every guarded save and game dependency had the same fingerprint before
 and after the test.
+
+The mapping was reverified for the installed `3918df41` GameData runtime on
+2026-08-23. The current-version tactical evidence had already proved the same
+typed reading, activation, breakthrough, direction, learned-membership, and
+equipment sources. The joined-atlas integration then read the advanced current
+save twice through an isolated temporary progress cache and preserved every
+guarded save and game source.
