@@ -5,7 +5,7 @@
 | Status | Complete — no remaining P0 or P1 |
 | Review date | 2026-08-23 |
 | Scope | Epic 9 correctness, safety, evidence, accessibility, localization, and contract closure |
-| Product-owner decision | Pending |
+| Product-owner decision | Approved on 2026-08-24 |
 
 ## Initial independent findings
 
@@ -60,5 +60,5 @@ remaining P0 or P1 correctness, safety, evidence, accessibility, localization,
 or contract issue. Release build, full-suite, diff-check, and the earlier
 explicit read-only integration evidence were accepted.
 
-The independent-review acceptance criterion passes. Product-owner approval
-remains the sole pending completion gate.
+The independent-review acceptance criterion passes. The product owner approved
+Epic 9 completion on 2026-08-24.

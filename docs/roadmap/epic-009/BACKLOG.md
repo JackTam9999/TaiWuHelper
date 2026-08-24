@@ -629,7 +629,7 @@ progressive evidence and legacy diagnostics.
 
 ### E9-008 — Verify the golden vertical and close Epic 9
 
-**Status:** In progress
+**Status:** Complete
 
 **Priority:** P1
 
@@ -694,7 +694,7 @@ substitutions without mutating any source.
       evidence, accessibility, localization, or contract issue.
 - [x] A bilingual manual review confirms that one primary result explains why
       it does or does not match the expert reference.
-- [ ] The product owner records the completion decision before the epic status
+- [x] The product owner records the completion decision before the epic status
       changes from Planned or In progress to Complete.
 
 #### Delivered evidence

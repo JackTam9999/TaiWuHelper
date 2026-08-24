@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress |
+| Status | Complete |
 | Milestone | 9 |
 | Target release | TBD |
-| Last updated | 2026-08-23 |
+| Last updated | 2026-08-24 |
 
 ## Summary
 
@@ -505,7 +505,7 @@ manual bilingual wide and narrow review.
       behavior, snapshot coherence, and absolute source non-interference.
 - [x] No result claims victory probability or introduces game control,
       screenshot capture, OCR, persistence, or mutation capability.
-- [ ] The product owner records the Epic 9 completion decision.
+- [x] The product owner records the Epic 9 completion decision.
 
 ## Risks and mitigations
 

@@ -86,5 +86,5 @@ behavior preserve the same complete facts.
 
 **繁體中文：** 畫面只有一個主要的完整運功結果，清楚說明目前沒有完整候選方案通過全部硬性條件；無法取得的目前資料不會被當成零或已符合。複製、列印、鍵盤、焦點及窄版畫面都保留相同的五類配置、萬用格、差異、證據與搜尋限制。
 
-The manual product behavior passes. Epic completion still requires the
-separate product-owner decision.
+The manual product behavior passes. The product owner approved Epic 9
+completion on 2026-08-24.

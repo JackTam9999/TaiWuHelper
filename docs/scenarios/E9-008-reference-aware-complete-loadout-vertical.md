@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Verification complete; product-owner decision pending |
+| Status | Complete; product-owner approved on 2026-08-24 |
 | Evidence date | 2026-08-23 |
 | Epic | [EPIC-009](../roadmap/epic-009/EPIC.md) |
 | Backlog item | [E9-008](../roadmap/epic-009/BACKLOG.md#e9-008--verify-the-golden-vertical-and-close-epic-9) |
@@ -162,8 +162,8 @@ dotnet test TaiWu.slnx -c Release --no-restore --no-build -- --no-progress
 | Full solution | 1,760 total; 1,734 passed; 26 expected guarded skips; 0 failed |
 | Explicit E9-008 current integration | 1 passed; 0 skipped; 0 failed |
 
-## Remaining gate
+## Final disposition
 
-All technical, representative, manual, and independent-review gates must pass
-before closure. The final product-owner completion decision remains separate;
-Epic 9 stays `In progress` until that decision is recorded.
+All technical, representative, manual, and independent-review gates passed.
+The product owner approved completion on 2026-08-24, so E9-008 and Epic 9 are
+complete.
