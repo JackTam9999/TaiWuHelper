@@ -147,6 +147,8 @@ public sealed class CombatRecommendationsControllerTests
             .Returns(GoldenSnapshot());
         var controller = Controller(reader);
         var observedAt = DateTimeOffset.Parse("2026-07-30T13:00:00Z");
+        var evidenceReference =
+            "ui:current-screen:sha256:" + new string('A', 64);
         var cancellationToken = TestContext.Current.CancellationToken;
 
         await controller.Recommend(
@@ -157,13 +159,16 @@ public sealed class CombatRecommendationsControllerTests
                     new CurrentScreenLoadoutRequest
                     {
                         ObservedAt = observedAt,
-                        EvidenceReference = "ui:current-screen",
+                        EvidenceReference = evidenceReference,
                         EquippedSkills = new CombatLoadoutRequest
                         {
                             AttackSkillIds = [604]
                         },
                         GenericSlotAllocation =
-                            new GenericSlotAllocationRequest(),
+                            new GenericSlotAllocationRequest
+                            {
+                                Unallocated = 0
+                            },
                         DisplayedSlotBudgets =
                             new DisplayedSlotBudgetSetRequest
                             {
@@ -184,11 +189,13 @@ public sealed class CombatRecommendationsControllerTests
                 && request.CurrentLoadoutObservation.ObservedAtUtc
                     == observedAt
                 && request.CurrentLoadoutObservation.EvidenceReference
-                    == "ui:current-screen"
+                    == evidenceReference
                 && request.CurrentLoadoutObservation.EquippedSkills
                     .AttackSkillIds.Contains(604)
                 && request.CurrentLoadoutObservation.DisplayedSlotBudgets!
-                    [SkillCategory.Attack].Capacity == 10),
+                    [SkillCategory.Attack].Capacity == 10
+                && request.CurrentLoadoutObservation
+                    .DisplayedUnallocatedUniversalSlots == 0),
             cancellationToken);
     }
 

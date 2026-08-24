@@ -243,3 +243,33 @@ explicit representative proposal carries weapon/unlock IDs, opening distance,
 stance, breath, defense true Qi and active-role selections. Both reads have the
 same semantic fingerprint and all guarded sources remain unchanged. E8-F04
 therefore completes the live current/proposed execution-context boundary.
+
+## Epic 9 complete-reference verification
+
+E9-008 adds one focused current-version complete-reference gate to the same
+opt-in class:
+
+```powershell
+$env:TAIWU_INTEGRATION_CURRENT_TACTICAL_EVIDENCE = '1'
+$env:TAIWU_INTEGRATION_SAVE_PATH = '<path-to-current-local.sav>'
+dotnet test tests\TaiWu.Infrastructure.IntegrationTests\TaiWu.Infrastructure.IntegrationTests.csproj -c Release --no-restore --no-build --filter-method '*Current_complete_reference_is_bounded_repeatable_and_read_only'
+```
+
+The gate performs a pre-cancelled request, then cold and warm complete requests
+through the production Application workflow. It requires one snapshot read,
+rule resolution, context projection, candidate discovery, reference
+resolution, complete search, and complete selection per successful request.
+It verifies that all 24 reference items are evaluated, that unavailable
+Reverse `686` and Reverse `295` never become satisfied, and that the current
+result is never labelled exact.
+
+The 2026-08-23 representative run passed with a 41-item candidate universe, 28
+searched options, 22 generated and evaluated deterministic variants, 65,536
+combinations, 13 pruning records, and the disclosed combination limit. Cold
+and warm requests took 3,812 ms and 2,338 ms. All 13 guarded save, runtime,
+configuration, language, catalogue, cache, application-configuration, and
+fixture sources retained their length, timestamp, and SHA-256 state.
+
+The test output records only aggregate counts and timings. It never prints or
+commits a local path, source hash, character identity, item identity, or raw
+proprietary payload.

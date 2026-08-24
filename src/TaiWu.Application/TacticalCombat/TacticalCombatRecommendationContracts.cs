@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using TaiWu.Application.CombatRecommendations;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.CombatRecommendations;
 using TaiWu.Domain.LoadoutComparisons;
 using TaiWu.Domain.TacticalCombat;
@@ -23,7 +24,13 @@ public enum TacticalCombatRecommendationStatus
     SearchFailure,
     ScoringFailure,
     PlanningFailure,
-    UnexpectedFailure
+    UnexpectedFailure,
+    Cancelled,
+    UnsupportedVersion,
+    InvalidReference,
+    NoFeasibleCompleteLoadout,
+    CompleteSearchTruncated,
+    SourceChangedDuringRead
 }
 
 public sealed record TacticalCombatRecommendationRequest
@@ -34,7 +41,9 @@ public sealed record TacticalCombatRecommendationRequest
         TacticalLoadoutSearchReadRequest searchRequest,
         IEnumerable<TacticalLayeringProof>? layeringProofs = null,
         IEnumerable<TacticalTriggerObservability>? triggerObservations = null,
-        IEnumerable<TacticalFinishPathProof>? finishProofs = null)
+        IEnumerable<TacticalFinishPathProof>? finishProofs = null,
+        CompleteLoadoutReferenceObjective? completeLoadoutObjective = null,
+        CompleteLoadoutSearchBounds? completeLoadoutBounds = null)
     {
         if (playerCharacterId is <= 0)
         {
@@ -72,6 +81,18 @@ public sealed record TacticalCombatRecommendationRequest
                 item.FinishCandidate.Direction,
                 item.FinishTransition.Code),
             nameof(finishProofs));
+        if (completeLoadoutObjective is null
+            && completeLoadoutBounds is not null)
+        {
+            throw new ArgumentException(
+                "Complete-loadout bounds require a complete-loadout objective.",
+                nameof(completeLoadoutBounds));
+        }
+
+        CompleteLoadoutObjective = completeLoadoutObjective;
+        CompleteLoadoutBounds = completeLoadoutObjective is null
+            ? null
+            : completeLoadoutBounds ?? CompleteLoadoutSearchBounds.Default;
     }
 
     public int? PlayerCharacterId { get; }
@@ -89,6 +110,11 @@ public sealed record TacticalCombatRecommendationRequest
     { get; }
 
     public ImmutableArray<TacticalFinishPathProof> FinishProofs { get; }
+
+    public CompleteLoadoutReferenceObjective? CompleteLoadoutObjective
+    { get; }
+
+    public CompleteLoadoutSearchBounds? CompleteLoadoutBounds { get; }
 
     private static ImmutableArray<T> CopyUnique<T>(
         IEnumerable<T> source,
@@ -122,7 +148,10 @@ public sealed record TacticalRecommendationWorkCounts
         int candidateDiscoveries,
         int searches,
         int scores,
-        int planCompilations)
+        int planCompilations,
+        int referenceResolutions = 0,
+        int completeSearches = 0,
+        int completeSelections = 0)
     {
         SnapshotReads = Count(snapshotReads, nameof(snapshotReads));
         LegacyRecommendationBuilds = Count(
@@ -141,6 +170,15 @@ public sealed record TacticalRecommendationWorkCounts
         PlanCompilations = Count(
             planCompilations,
             nameof(planCompilations));
+        ReferenceResolutions = Count(
+            referenceResolutions,
+            nameof(referenceResolutions));
+        CompleteSearches = Count(
+            completeSearches,
+            nameof(completeSearches));
+        CompleteSelections = Count(
+            completeSelections,
+            nameof(completeSelections));
     }
 
     public int SnapshotReads { get; }
@@ -161,6 +199,12 @@ public sealed record TacticalRecommendationWorkCounts
 
     public int PlanCompilations { get; }
 
+    public int ReferenceResolutions { get; }
+
+    public int CompleteSearches { get; }
+
+    public int CompleteSelections { get; }
+
     private static int Count(int value, string parameterName) =>
         value is >= 0 and <= 1
             ? value
@@ -178,7 +222,10 @@ public sealed record TacticalCombatRecommendationIdentity
         string boundFingerprint,
         string policyFingerprint,
         string? selectedLoadoutFingerprint,
-        string? planFingerprint)
+        string? planFingerprint,
+        string? referenceFingerprint = null,
+        string? completeSearchFingerprint = null,
+        string? completeResultFingerprint = null)
     {
         SnapshotFingerprint = Fingerprint(snapshotFingerprint,
             nameof(snapshotFingerprint));
@@ -196,8 +243,17 @@ public sealed record TacticalCombatRecommendationIdentity
         SelectedLoadoutFingerprint = Optional(selectedLoadoutFingerprint,
             nameof(selectedLoadoutFingerprint));
         PlanFingerprint = Optional(planFingerprint, nameof(planFingerprint));
+        ReferenceFingerprint = Optional(
+            referenceFingerprint,
+            nameof(referenceFingerprint));
+        CompleteSearchFingerprint = Optional(
+            completeSearchFingerprint,
+            nameof(completeSearchFingerprint));
+        CompleteResultFingerprint = Optional(
+            completeResultFingerprint,
+            nameof(completeResultFingerprint));
         SemanticFingerprint = Hash(string.Join('|',
-            "TACTICAL_RECOMMENDATION_IDENTITY_V1",
+            "TACTICAL_RECOMMENDATION_IDENTITY_V2",
             SnapshotFingerprint,
             ObservationFingerprint,
             TargetChainFingerprint,
@@ -206,7 +262,10 @@ public sealed record TacticalCombatRecommendationIdentity
             BoundFingerprint,
             PolicyFingerprint,
             SelectedLoadoutFingerprint ?? "NONE",
-            PlanFingerprint ?? "NONE"));
+            PlanFingerprint ?? "NONE",
+            ReferenceFingerprint ?? "NONE",
+            CompleteSearchFingerprint ?? "NONE",
+            CompleteResultFingerprint ?? "NONE"));
     }
 
     public string SnapshotFingerprint { get; }
@@ -227,6 +286,12 @@ public sealed record TacticalCombatRecommendationIdentity
 
     public string? PlanFingerprint { get; }
 
+    public string? ReferenceFingerprint { get; }
+
+    public string? CompleteSearchFingerprint { get; }
+
+    public string? CompleteResultFingerprint { get; }
+
     public string SemanticFingerprint { get; }
 
     internal static string TargetChain(
@@ -234,10 +299,20 @@ public sealed record TacticalCombatRecommendationIdentity
         TacticalCombatRuleResolution resolution,
         int playerCharacterId)
     {
+        IEnumerable<string> targetGoals = request.CompleteLoadoutObjective is null
+                && !request.SearchRequest.ContextRequest
+                    .UsesSnapshotVersionRegistry
+            ? request.SearchRequest.ContextRequest.TargetGoalCodes
+            : resolution.Transitions
+                .SelectMany(item => item.Rule.TargetGoalCodes)
+                .Concat(resolution.Roles.SelectMany(item =>
+                    item.Rule.TargetGoalCodes))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal);
         var canonical = new StringBuilder("TACTICAL_TARGET_CHAIN_V1\n")
             .Append(playerCharacterId).Append('|')
             .Append(request.TargetCharacterId).Append('\n')
-            .AppendJoin('|', request.SearchRequest.ContextRequest.TargetGoalCodes)
+            .AppendJoin('|', targetGoals)
             .Append('\n');
         foreach (var state in resolution.Transitions)
         {
@@ -272,6 +347,16 @@ public sealed record TacticalCombatRecommendationIdentity
     internal static string Policy(RecommendationPolicy policy) => Hash(
         $"TACTICAL_POLICY_V1|{policy.ToString().ToUpperInvariant()}");
 
+    internal static string Bounds(CompleteLoadoutSearchBounds bounds) => Hash(
+        string.Join('|',
+            "COMPLETE_LOADOUT_SEARCH_BOUNDS_V1",
+            bounds.MaximumReferenceItems,
+            bounds.MaximumDeterministicVariants,
+            bounds.MaximumOptions,
+            bounds.MaximumExploredCombinations,
+            bounds.MaximumElapsed.Ticks,
+            bounds.MaximumResults));
+
     internal static string Hash(string value) => Convert.ToHexString(
         SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
@@ -300,7 +385,9 @@ public sealed class TacticalCombatRecommendationResult
         TacticalLoadoutSearchResult? search = null,
         TacticalCombatScoringResult? scoring = null,
         TacticalCompiledCombatPlan? compiledPlan = null,
-        TacticalCombatRecommendationIdentity? identity = null)
+        TacticalCombatRecommendationIdentity? identity = null,
+        CompleteLoadoutSearchResult? completeSearch = null,
+        CompleteLoadoutSelectionEvaluation? completeSelection = null)
     {
         if (!Enum.IsDefined(status))
         {
@@ -327,6 +414,8 @@ public sealed class TacticalCombatRecommendationResult
         Scoring = scoring;
         CompiledPlan = compiledPlan;
         Identity = identity;
+        CompleteSearch = completeSearch;
+        CompleteSelection = completeSelection;
         ValidateInvariant();
     }
 
@@ -354,6 +443,16 @@ public sealed class TacticalCombatRecommendationResult
 
     public TacticalCombatRecommendationIdentity? Identity { get; }
 
+    public CompleteLoadoutSearchResult? CompleteSearch { get; }
+
+    public CompleteLoadoutSelectionEvaluation? CompleteSelection { get; }
+
+    public CompleteLoadoutResult? AuthoritativeCompleteLoadout =>
+        CompleteSelection?.Result;
+
+    public bool LegacyIsMigrationDiagnostic =>
+        CompleteSelection is not null && LegacyRecommendation is not null;
+
     public bool HasTacticalPlan => CompiledPlan is not null;
 
     private void ValidateInvariant()
@@ -376,8 +475,51 @@ public sealed class TacticalCombatRecommendationResult
                 "A compiled tactical plan requires every coherent pipeline artifact and identity.");
         }
 
+        if ((CompleteSearch is null) != (CompleteSelection is null)
+            || CompleteSelection is not null
+            && !string.Equals(
+                CompleteSearch!.ReferenceFingerprint,
+                CompleteSelection.Result.Reference.Fingerprint,
+                StringComparison.Ordinal))
+        {
+            throw new ArgumentException(
+                "A complete-loadout selection requires its coherent search and reference.");
+        }
+
+        if (CompiledPlan is not null
+            && CompleteSelection?.Result.SelectedLoadout is { } authoritative)
+        {
+            var selected = authoritative.Skills
+                .Select(item => (item.SkillId, item.Direction))
+                .ToHashSet();
+            if (CompiledPlan.SelectedLoadoutPlan.SelectedSkills.Any(item =>
+                    !selected.Contains((
+                        item.Candidate.SkillId,
+                        item.Candidate.Direction)))
+                || CompiledPlan.SelectedLoadoutPlan.OptionalAlternatives
+                    .Any(item => !selected.Contains((
+                        item.Candidate.SkillId,
+                        item.Candidate.Direction)))
+                || CompiledPlan.Plan.Roles.Any(item => authoritative.Skills.All(
+                    skill => skill.SkillId != item.SkillId))
+                || CompiledPlan.Plan.Stages.SelectMany(item => item.Steps)
+                    .Any(item => item.SkillId.HasValue
+                        && authoritative.Skills.All(skill =>
+                            skill.SkillId != item.SkillId.Value))
+                || CompiledPlan.PreparationChecks.Any(item =>
+                    item.SkillId.HasValue
+                    && item.Kind != TacticalPreparationCheckKind.RemoveSkill
+                    && authoritative.Skills.All(skill =>
+                        skill.SkillId != item.SkillId.Value)))
+            {
+                throw new ArgumentException(
+                    "Tactical steps and manual changes may reference only authoritative selected skills.");
+            }
+        }
+
         if (Status == TacticalCombatRecommendationStatus.Success
-            && CompiledPlan is null)
+            && CompiledPlan is null
+            && CompleteSelection?.Result.SelectedLoadout is null)
         {
             throw new ArgumentException(
                 "A successful tactical result requires a compiled plan.");

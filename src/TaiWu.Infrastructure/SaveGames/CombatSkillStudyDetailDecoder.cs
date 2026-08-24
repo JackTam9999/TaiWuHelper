@@ -15,7 +15,7 @@ internal sealed record CombatSkillStudyDetailDecodeResult(
 internal static class CombatSkillStudyDetailDecoder
 {
     internal const string SupportedGameDataVersion =
-        "1.0.0+68032f25c1d54dd4fb8fc65b7156e95bf87ec99a";
+        "1.0.0+3918df411fc7c67fdc7f0094ca8619eacfe9da20";
 
     internal static CombatSkillStudyDetailDecodeResult Decode(
         string gameDataVersion,

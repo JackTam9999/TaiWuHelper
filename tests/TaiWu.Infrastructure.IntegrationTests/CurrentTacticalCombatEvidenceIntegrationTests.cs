@@ -8,6 +8,7 @@ using TaiWu.Application.CombatSkills;
 using TaiWu.Application.Localization;
 using TaiWu.Application.Targets;
 using TaiWu.Application.TacticalCombat;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.CombatRecommendations;
 using TaiWu.Domain.CombatSkills;
 using TaiWu.Domain.CombatSnapshots;
@@ -19,6 +20,7 @@ using Xunit;
 
 namespace TaiWu.Infrastructure.IntegrationTests;
 
+[Collection(TaiwuArchivePerformanceCollection.Name)]
 public sealed class CurrentTacticalCombatEvidenceIntegrationTests(
     ITestOutputHelper output)
 {
@@ -848,6 +850,175 @@ public sealed class CurrentTacticalCombatEvidenceIntegrationTests(
     }
 
     [Fact]
+    public async Task Current_complete_reference_is_bounded_repeatable_and_read_only()
+    {
+        RequireEvidenceOptIn("E9-008");
+        var savePath = RequireSavePath("E9-008");
+        var located = new TaiwuCatalogueSourcePathProvider().Resolve();
+        Assert.SkipUnless(
+            located.IsAvailable,
+            "E9-008 skipped: installed GameData catalogue sources are "
+            + "unavailable.");
+
+        await using var provider = new ServiceCollection()
+            .AddTaiwuInfrastructure()
+            .BuildServiceProvider();
+        var repositoryRoot = FindRepositoryRoot();
+        var guardedPaths = GuardedPaths(located.Paths!)
+            .Append(savePath)
+            .Append(provider.GetRequiredService<CatalogueStoragePathProvider>()
+                .DatabasePath)
+            .Append(provider.GetRequiredService<
+                SaveProgressCacheStoragePathProvider>().DatabasePath)
+            .Append(Path.Combine(
+                repositoryRoot,
+                "TaiWuAPI",
+                "appsettings.json"))
+            .Append(Path.Combine(
+                repositoryRoot,
+                "docs",
+                "scenarios",
+                "evidence",
+                "E9-000-reference-aware-complete-loadout-metadata.json"))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var before = await CaptureOptionalAsync(guardedPaths);
+
+        try
+        {
+            var lookup = await provider
+                .GetRequiredService<ITargetLookupReader>()
+                .ReadAsync(
+                    new TargetLookupReadRequest(
+                        savePath,
+                        TaiwuLanguage.Chinese),
+                    TestContext.Current.CancellationToken);
+            Assert.Equal(ExpectedGameDataVersion, lookup.GameDataVersion);
+            var target = lookup.Entries.Single(item =>
+                item.Kind == TargetLookupKind.StoryCharacter
+                && item.TemplateId
+                    == VerifiedExactTargetEncounterRuleSets
+                        .LaterMagicSoundTargetTemplateId);
+            var request = new TacticalCombatRecommendationRequest(
+                playerCharacterId: null,
+                RecommendationPolicy.Balanced,
+                new TacticalLoadoutSearchReadRequest(
+                    new TacticalExecutionContextReadRequest(
+                        new CombatSnapshotReadRequest(
+                            savePath,
+                            target.CharacterId,
+                            language: TaiwuLanguage.Chinese),
+                        targetGoalCodes: [],
+                        CurrentRuleEvidence("E9-008"),
+                        proposal: null,
+                        useSnapshotVersionRegistry: true),
+                    new TacticalSearchBounds(
+                        maximumOptions: 16,
+                        maximumExploredCombinations: 100,
+                        maximumElapsed: TimeSpan.FromSeconds(30),
+                        maximumResults: 100)),
+                completeLoadoutObjective:
+                    CompleteLoadoutReferenceObjective.Registered(
+                        CompleteLoadoutReferenceIds.AntiMagicSound),
+                completeLoadoutBounds: new CompleteLoadoutSearchBounds(
+                    maximumOptions: 32,
+                    maximumExploredCombinations: 65_536,
+                    maximumElapsed: TimeSpan.FromSeconds(30),
+                    maximumResults: 256));
+            var workflow = provider.GetRequiredService<
+                IRecommendTacticalCombat>();
+
+            using var cancelled = new CancellationTokenSource();
+            cancelled.Cancel();
+#pragma warning disable xUnit1051
+            var cancelledResult = await workflow.ExecuteAsync(
+                request,
+                cancelled.Token);
+#pragma warning restore xUnit1051
+            Assert.Equal(
+                TacticalCombatRecommendationStatus.Cancelled,
+                cancelledResult.Status);
+            Assert.Equal(0, cancelledResult.WorkCounts.SnapshotReads);
+
+            var coldWatch = Stopwatch.StartNew();
+            var first = await workflow.ExecuteAsync(
+                request,
+                TestContext.Current.CancellationToken);
+            coldWatch.Stop();
+            var warmWatch = Stopwatch.StartNew();
+            var repeated = await workflow.ExecuteAsync(
+                request,
+                TestContext.Current.CancellationToken);
+            warmWatch.Stop();
+
+            Assert.NotNull(first.AuthoritativeCompleteLoadout);
+            Assert.NotEqual(
+                CompleteLoadoutSelectionMode.ExactReference,
+                first.AuthoritativeCompleteLoadout!.SelectionMode);
+            Assert.Equal(
+                first.AuthoritativeCompleteLoadout.Fingerprint,
+                repeated.AuthoritativeCompleteLoadout!.Fingerprint);
+            Assert.Equal(
+                first.Identity!.SemanticFingerprint,
+                repeated.Identity!.SemanticFingerprint);
+            Assert.Equal(1, first.WorkCounts.SnapshotReads);
+            Assert.Equal(1, first.WorkCounts.RuleResolutions);
+            Assert.Equal(1, first.WorkCounts.ContextProjections);
+            Assert.Equal(1, first.WorkCounts.CandidateDiscoveries);
+            Assert.Equal(1, first.WorkCounts.ReferenceResolutions);
+            Assert.Equal(1, first.WorkCounts.CompleteSearches);
+            Assert.Equal(1, first.WorkCounts.CompleteSelections);
+
+            var search = first.CompleteSearch!;
+            Assert.True(search.Coverage.ExactReferenceEvaluated);
+            Assert.Equal(24, search.Coverage.ReferenceItemCount);
+            Assert.Contains(
+                search.ExactEvaluation!.Feasibility.Facts,
+                fact => fact.ReferenceSkillId == 686
+                    && fact.Status
+                        != CompleteLoadoutFeasibilityStatus.Satisfied);
+            Assert.Contains(
+                search.ExactEvaluation.Feasibility.Facts,
+                fact => fact.ReferenceSkillId == 295
+                    && fact.Status
+                        != CompleteLoadoutFeasibilityStatus.Satisfied);
+            Assert.True(coldWatch.Elapsed <= TimeSpan.FromSeconds(30),
+                $"Cold complete-reference request took "
+                + $"{coldWatch.Elapsed.TotalSeconds:F3} seconds.");
+            Assert.True(warmWatch.Elapsed <= TimeSpan.FromSeconds(3),
+                $"Warm complete-reference request took "
+                + $"{warmWatch.Elapsed.TotalSeconds:F3} seconds.");
+
+            output.WriteLine(
+                "E9-008 complete reference: exact=false; mode={0}; "
+                + "candidateUniverse={1}; searchedOptions={2}; "
+                + "generatedVariants={3}; evaluatedVariants={4}; "
+                + "combinations={5}; feasible={6}; retained={7}; "
+                + "pruned={8}; bounds={9}; cancellation=observed; "
+                + "coldMs={10:F0}; warmMs={11:F0}; guardedFiles={12}; "
+                + "sourceHashesPreserved=true.",
+                first.AuthoritativeCompleteLoadout.SelectionMode,
+                search.Coverage.CandidateUniverseCount,
+                search.Coverage.SearchedOptionCount,
+                search.Coverage.GeneratedDeterministicVariantCount,
+                search.Coverage.EvaluatedDeterministicVariantCount,
+                search.Coverage.ExploredCombinationCount,
+                search.Coverage.FeasibleCandidateCount,
+                search.Coverage.RetainedCandidateCount,
+                search.Pruning.Length,
+                string.Join(',', search.Coverage.Terminations),
+                coldWatch.Elapsed.TotalMilliseconds,
+                warmWatch.Elapsed.TotalMilliseconds,
+                guardedPaths.Length);
+        }
+        finally
+        {
+            var after = await CaptureOptionalAsync(guardedPaths);
+            Assert.Equal(before, after);
+        }
+    }
+
+    [Fact]
     public async Task Current_player_candidate_state_is_repeatable()
     {
         RequireEvidenceOptIn();
@@ -1471,6 +1642,60 @@ public sealed class CurrentTacticalCombatEvidenceIntegrationTests(
         return values;
     }
 
+    private static async Task<IReadOnlyList<OptionalGuardedFileState>>
+        CaptureOptionalAsync(IEnumerable<string> paths)
+    {
+        List<OptionalGuardedFileState> values = [];
+        foreach (var path in paths.Order(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!File.Exists(path))
+            {
+                values.Add(new OptionalGuardedFileState(
+                    Path.GetFileName(path),
+                    Exists: false,
+                    Length: null,
+                    LastWriteUtc: null,
+                    Sha256: null));
+                continue;
+            }
+
+            await using var stream = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete,
+                bufferSize: 81920,
+                FileOptions.Asynchronous | FileOptions.SequentialScan);
+            var hash = await SHA256.HashDataAsync(
+                stream,
+                TestContext.Current.CancellationToken);
+            values.Add(new OptionalGuardedFileState(
+                Path.GetFileName(path),
+                Exists: true,
+                stream.Length,
+                File.GetLastWriteTimeUtc(path),
+                Convert.ToHexString(hash)));
+        }
+
+        return values;
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
+             directory is not null;
+             directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "TaiWu.slnx")))
+            {
+                return directory.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException(
+            "Could not locate the repository root containing TaiWu.slnx.");
+    }
+
     private static string DefinitionIdentity(CombatSkillDefinition value)
     {
         var requirements = value.Requirements
@@ -1507,6 +1732,13 @@ public sealed class CurrentTacticalCombatEvidenceIntegrationTests(
         long Length,
         DateTime LastWriteUtc,
         string Sha256);
+
+    private sealed record OptionalGuardedFileState(
+        string Name,
+        bool Exists,
+        long? Length,
+        DateTime? LastWriteUtc,
+        string? Sha256);
 
     private sealed record GoldenFixture(
         TacticalExecutionContext Context,

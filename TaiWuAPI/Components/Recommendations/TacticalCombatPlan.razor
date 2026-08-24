@@ -13,10 +13,12 @@
         <div>
             <p class="eyebrow">@T(TacticalCombatUiTextKey.ExactTarget)</p>
             <h3 id="tactical-plan-heading" tabindex="-1">
-                @T(TacticalCombatUiTextKey.TacticalPlan)
+                @(Model?.CompleteLoadout is null
+                    ? T(TacticalCombatUiTextKey.TacticalPlan)
+                    : Text("Combat recommendation", "戰鬥建議"))
             </h3>
         </div>
-        @if (Model is not null)
+        @if (Model is not null && Model.CompleteLoadout is null)
         {
             <span class="tactical-status" role="status">
                 <span aria-hidden="true">@StatusCue(Model.Status)</span>
@@ -42,10 +44,13 @@
                     <dt>@T(TacticalCombatUiTextKey.ExactTarget)</dt>
                     <dd>@Model.TargetName</dd>
                 </div>
-                <div>
-                    <dt>@UiText.Get(Language, "Preferred style")</dt>
-                    <dd>@TacticalCombatUiText.Policy(Language, Model.Policy)</dd>
-                </div>
+                @if (Model.CompleteLoadout is null)
+                {
+                    <div>
+                        <dt>@UiText.Get(Language, "Preferred style")</dt>
+                        <dd>@TacticalCombatUiText.Policy(Language, Model.Policy)</dd>
+                    </div>
+                }
                 <div>
                     <dt>@T(TacticalCombatUiTextKey.EvidenceFreshness)</dt>
                     <dd>
@@ -65,13 +70,16 @@
                         }
                     </dd>
                 </div>
-                <div>
-                    <dt>@T(TacticalCombatUiTextKey.FinishStatus)</dt>
-                    <dd>@TacticalCombatUiText.Finish(
-                        Language,
-                        Model.FinishDisposition)</dd>
-                </div>
-                @if (Model.Search is not null)
+                @if (Model.CompleteLoadout is null || Model.HasPlan)
+                {
+                    <div>
+                        <dt>@T(TacticalCombatUiTextKey.FinishStatus)</dt>
+                        <dd>@TacticalCombatUiText.Finish(
+                            Language,
+                            Model.FinishDisposition)</dd>
+                    </div>
+                }
+                @if (Model.CompleteLoadout is null && Model.Search is not null)
                 {
                     <div>
                         <dt>@T(TacticalCombatUiTextKey.SearchAndSelection)</dt>
@@ -89,7 +97,14 @@
                 @T(TacticalCombatUiTextKey.InformationOnlyNotice)
             </p>
 
-            @if (Model.SelectedLoadout is { } loadout)
+            @if (Model.CompleteLoadout is { } completeLoadout)
+            {
+                <CompleteLoadoutResult Model="completeLoadout"
+                                       Language="Language" />
+            }
+
+            @if (Model.CompleteLoadout is null
+                && Model.SelectedLoadout is { } loadout)
             {
                 <section class="tactical-selected-loadout"
                          aria-labelledby="tactical-selected-loadout-heading">
@@ -177,6 +192,26 @@
 
             @if (Model.HasPlan)
             {
+                @if (Model.CompleteLoadout is not null)
+                {
+                    <header class="tactical-timing-header">
+                        <div>
+                            <p class="eyebrow">
+                                @Text("How to use the selected loadout", "如何使用所選配置")
+                            </p>
+                            <h4>
+                                @Text(
+                                    "Tactical timing for the selected complete loadout",
+                                    "所選完整配置的戰術時機")
+                            </h4>
+                        </div>
+                        <p>
+                            @Text(
+                                "These timing notes do not select a second loadout.",
+                                "以下時機說明不會另選第二套運功配置。")
+                        </p>
+                    </header>
+                }
                 <ol class="tactical-stage-list">
                     @foreach (var stage in Model.Stages)
                     {
@@ -279,6 +314,8 @@
                 </ol>
             }
 
+            @if (Model.CompleteLoadout is null || Model.HasPlan)
+            {
             <section class="tactical-gaps" aria-labelledby="tactical-gaps-heading">
                 <h4 id="tactical-gaps-heading">
                     @T(TacticalCombatUiTextKey.CriticalConditions)
@@ -304,8 +341,9 @@
                     </ul>
                 }
             </section>
+            }
 
-            @if (Model.Search is not null)
+            @if (Model.CompleteLoadout is null && Model.Search is not null)
             {
                 <section class="tactical-search-summary"
                          aria-labelledby="tactical-search-heading">
@@ -346,7 +384,8 @@
                 </section>
             }
 
-            @if (Model.ScoreComponents.Count > 0)
+            @if (Model.CompleteLoadout is null
+                && Model.ScoreComponents.Count > 0)
             {
                 <details class="tactical-detail-section">
                     <summary>@T(TacticalCombatUiTextKey.WhyThisPlan)</summary>
@@ -385,7 +424,8 @@
                 </details>
             }
 
-            @if (Model.CandidateGroups.Count > 0)
+            @if (Model.CompleteLoadout is null
+                && Model.CandidateGroups.Count > 0)
             {
                 <details class="tactical-detail-section">
                     <summary>@T(TacticalCombatUiTextKey.CandidateConsideration)</summary>

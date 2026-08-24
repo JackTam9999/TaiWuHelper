@@ -312,6 +312,12 @@ public sealed class LocalGameDataIntegrationTests
             await using var provider = new ServiceCollection()
                 .AddSingleton<IConfiguration>(configuration)
                 .AddTaiwuInfrastructure()
+                .AddSingleton(new SaveProgressCacheStoragePathProvider(
+                    helperRoot,
+                    [
+                        gameDirectory,
+                        Path.GetDirectoryName(savePath)!
+                    ]))
                 .BuildServiceProvider();
             var source =
                 provider.GetRequiredService<ICombatSkillDefinitionSource>();

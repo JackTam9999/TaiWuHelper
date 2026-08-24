@@ -144,12 +144,15 @@ public sealed class CurrentScreenLoadoutRequest
                 nameof(ObservedAt));
         }
 
+        var universalSlots = GenericSlotAllocation.ToDomain();
         return new PlayerLoadoutObservation(
             ObservedAt,
             EvidenceReference,
             EquippedSkills.ToDomain(),
-            GenericSlotAllocation.ToDomain(),
-            DisplayedSlotBudgets?.ToDomain());
+            universalSlots,
+            DisplayedSlotBudgets?.ToDomain(),
+            displayedUnallocatedUniversalSlots:
+                GenericSlotAllocation.Unallocated);
     }
 }
 
@@ -239,23 +242,40 @@ public sealed class DisplayedSlotBudgetRequest
 
 public sealed class GenericSlotAllocationRequest
 {
+    [Range(0, int.MaxValue)]
     public int TotalSlots { get; init; }
 
+    [Range(0, int.MaxValue)]
     public int Attack { get; init; }
 
+    [Range(0, int.MaxValue)]
     public int Agility { get; init; }
 
+    [Range(0, int.MaxValue)]
     public int Defense { get; init; }
 
+    [Range(0, int.MaxValue)]
     public int Assistance { get; init; }
+
+    [Range(0, int.MaxValue)]
+    public int? Unallocated { get; init; }
 
     internal GenericSlotAllocation ToDomain()
     {
-        return new GenericSlotAllocation(
+        var value = new GenericSlotAllocation(
             TotalSlots,
             Attack,
             Agility,
             Defense,
             Assistance);
+        if (Unallocated.HasValue && Unallocated.Value != value.Unallocated)
+        {
+            throw new ArgumentException(
+                "Displayed unallocated universal slots must equal generated "
+                + "slots minus category allocations.",
+                nameof(Unallocated));
+        }
+
+        return value;
     }
 }

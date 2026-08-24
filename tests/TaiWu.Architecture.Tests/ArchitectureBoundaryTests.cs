@@ -8,6 +8,7 @@ using TaiWu.Application.CombatSkills;
 using TaiWu.Application.GameData;
 using TaiWu.Application.SaveGames;
 using TaiWu.Domain.CombatSnapshots;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.SaveGames;
 using TaiWu.Infrastructure;
 using TaiWu.Infrastructure.Catalogue;
@@ -189,6 +190,54 @@ public sealed partial class ArchitectureBoundaryTests
             nameof(CombatSnapshotObservationMerger.Merge),
             merger.Name);
         Assert.Equal(typeof(CombatSnapshot), merger.ReturnType);
+    }
+
+    [Fact]
+    public void Complete_loadout_contracts_are_immutable_and_domain_only()
+    {
+        var contractTypes = typeof(CompleteLoadoutReference).Assembly
+            .GetExportedTypes()
+            .Where(type => string.Equals(
+                type.Namespace,
+                "TaiWu.Domain.CompleteLoadouts",
+                StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.NotEmpty(contractTypes);
+        Assert.All(
+            contractTypes.SelectMany(type => type.GetProperties()),
+            property => Assert.False(property.CanWrite));
+
+        var forbiddenSignatureTypes = contractTypes
+            .SelectMany(GetPublicSignatureTypes)
+            .Where(type =>
+                type.Assembly.GetName().Name is "TaiWu.Application"
+                    or "TaiWu.Infrastructure"
+                    or "TaiWuAPI"
+                || IsGameDataType(type)
+                || type.Namespace?.StartsWith(
+                    "Microsoft.AspNetCore",
+                    StringComparison.Ordinal) == true)
+            .ToArray();
+        Assert.Empty(forbiddenSignatureTypes);
+
+        var repositoryRoot = FindRepositoryRoot();
+        var source = string.Join(
+            Environment.NewLine,
+            Directory.GetFiles(
+                    Path.Combine(
+                        repositoryRoot,
+                        "src",
+                        "TaiWu.Domain",
+                        "CompleteLoadouts"),
+                    "*.cs",
+                    SearchOption.TopDirectoryOnly)
+                .Select(File.ReadAllText));
+        Assert.DoesNotContain("using System.IO", source);
+        Assert.DoesNotContain("using System.Diagnostics", source);
+        Assert.DoesNotContain("using System.Reflection", source);
+        Assert.DoesNotContain("using GameData", source);
+        Assert.DoesNotContain("using Microsoft.AspNetCore", source);
     }
 
     [Fact]
@@ -475,6 +524,13 @@ public sealed partial class ArchitectureBoundaryTests
                 "Components",
                 "Pages",
                 "CombatRecommendation.razor"));
+        var currentObservation = File.ReadAllText(
+            Path.Combine(
+                repositoryRoot,
+                "TaiWuAPI",
+                "Components",
+                "Recommendations",
+                "CurrentLoadoutObservationForm.razor"));
         var layout = File.ReadAllText(
             Path.Combine(
                 repositoryRoot,
@@ -491,7 +547,7 @@ public sealed partial class ArchitectureBoundaryTests
         Assert.Contains("FindTargets.ExecuteAsync(", page);
         Assert.Contains("RecommendTacticalCombat.ExecuteAsync(", page);
         Assert.Contains("CancellationTokenSource", page);
-        Assert.Contains("Analysis input only", page);
+        Assert.Contains("Analysis input only", currentObservation);
         Assert.Contains("Information only", layout);
         Assert.DoesNotContain(">Apply<", page);
         Assert.DoesNotContain("Equip automatically", page);
@@ -520,18 +576,77 @@ public sealed partial class ArchitectureBoundaryTests
                 "Components",
                 "Recommendations",
                 "TacticalCombatPlan.razor"));
+        var completeComponent = File.ReadAllText(
+            Path.Combine(
+                repositoryRoot,
+                "TaiWuAPI",
+                "Components",
+                "Recommendations",
+                "CompleteLoadoutResult.razor"));
+        var helperScript = File.ReadAllText(
+            Path.Combine(
+                repositoryRoot,
+                "TaiWuAPI",
+                "wwwroot",
+                "helper.js"));
+        var styles = File.ReadAllText(
+            Path.Combine(
+                repositoryRoot,
+                "TaiWuAPI",
+                "wwwroot",
+                "app.css"));
 
         Assert.Contains("@inject IRecommendTacticalCombat", page);
         Assert.DoesNotContain("@inject IRecommendCombatLoadout", page);
-        Assert.Contains("TacticalPlanningApiRequest().ToApplication", page);
+        Assert.Contains("new TacticalPlanningApiRequest", page);
+        Assert.Contains(
+            "CompleteLoadoutReferenceIds.AntiMagicSound",
+            page);
         Assert.Contains("DraftChanged=\"MarkTacticalDraftStale\"", page);
         Assert.Contains("TacticalPlanSurfaceState.ObservationReplaced", page);
-        Assert.Contains("_pendingFocusId = \"tactical-plan-heading\"", page);
+        Assert.Contains("\"complete-loadout-heading\"", page);
+        Assert.Contains("_pendingFocusId", page);
+        Assert.Contains("OnAfterRenderAsync", page);
+        Assert.Contains("taiwuHelper.focusElement", page);
+        Assert.Contains("legacy-recommendation-diagnostic", page);
+        Assert.Contains("<CompleteLoadoutResult", component);
         Assert.Contains("<ol class=\"tactical-stage-list\">", component);
         Assert.Contains("<details class=\"tactical-step-evidence\">", component);
+        Assert.Contains("Selected-loadout identity", completeComponent);
+        Assert.Contains("Selection mode", completeComponent);
+        Assert.Contains("Execution readiness", completeComponent);
+        Assert.Contains("Requested, current, and selected", completeComponent);
+        Assert.Contains("Universal slots", completeComponent);
+        Assert.Contains("Substitutions and deviations", completeComponent);
+        Assert.Contains(
+            "id=\"complete-loadout-heading\" tabindex=\"-1\"",
+            completeComponent);
+        Assert.Contains("aria-live=\"polite\"", completeComponent);
+        Assert.Contains("<details", completeComponent);
+        Assert.Contains("<summary", completeComponent);
+        Assert.Contains("taiwuHelper.copyText", completeComponent);
+        Assert.Contains("taiwuHelper.printRecommendation", completeComponent);
+        Assert.Contains("navigator.clipboard.writeText", helperScript);
+        Assert.Contains("window.print()", helperScript);
+        Assert.DoesNotContain("fetch(", helperScript);
+        Assert.DoesNotContain("XMLHttpRequest", helperScript);
+        Assert.DoesNotContain("WebSocket", helperScript);
+        Assert.Contains("@container (max-width: 959px)", styles);
+        Assert.Contains("@media (max-width: 620px)", styles);
+        Assert.Contains("@media print", styles);
+        Assert.Contains(
+            ".complete-evidence-gaps:not([open]) > :not(summary)",
+            styles);
+        Assert.Contains(
+            ".complete-search-details:not([open]) > :not(summary)",
+            styles);
+        Assert.Contains("display: block !important", styles);
         Assert.DoesNotContain("type=\"checkbox\"", component);
+        Assert.DoesNotContain("<table", completeComponent);
         Assert.DoesNotContain("Execute", component);
         Assert.DoesNotContain("Equip", component);
+        Assert.DoesNotContain("IRecommendCombatLoadout", completeComponent);
+        Assert.DoesNotContain("IRecommendTacticalCombat", completeComponent);
     }
 
     [Fact]
@@ -544,6 +659,8 @@ public sealed partial class ArchitectureBoundaryTests
         Assert.Contains("@container (max-width: 959px)", css);
         Assert.Contains("@media (max-width: 620px)", css);
         Assert.Contains("overflow-wrap: anywhere", css);
+        Assert.Contains(".complete-category-list", css);
+        Assert.Contains(".complete-universal-grid", css);
         Assert.DoesNotContain(".tactical-plan {\n    width:", css);
     }
 
@@ -1328,7 +1445,7 @@ public sealed partial class ArchitectureBoundaryTests
             "() => ShowStyle(style.Style)",
             "() => RemoveSkillAsync(skill.SkillId)",
             "() => Toggle(item.Reference)",
-            "() => ToggleObservationSkill(skill.SkillId)",
+            "() => ToggleSkillAsync(skill.SkillId)",
             "() => ToggleComparisonAsync(candidate.CharacterId)",
             "ApplyAsync",
             "ApplyFiltersAsync",
@@ -1363,7 +1480,8 @@ public sealed partial class ArchitectureBoundaryTests
             "SetTargetGroup",
             "ShowAllMatches",
             "ShowTopAlternatives",
-            "ToggleEnabled"
+            "ToggleEnabled",
+            "ToggleEnabledAsync"
         }.Order(StringComparer.Ordinal);
 
         Assert.Equal(expectedHandlers, eventHandlers);

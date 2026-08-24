@@ -74,6 +74,12 @@ to the host logger through
 `ITacticalCombatRecommendationFaultReporter`; the client receives only the
 safe `UNEXPECTED_TACTICAL_RECOMMENDATION_FAILURE` identity.
 
+The additive Epic 9 complete-loadout path has a stronger typed boundary:
+pre-read cancellation and bounded-search cancellation return `Cancelled`, and
+a guarded revision change returns `SourceChangedDuringRead`. Legacy-only
+requests preserve the propagation behavior above. See
+[Reference-aware complete-loadout Application and API](./REFERENCE-AWARE-COMPLETE-LOADOUT-APPLICATION.md).
+
 ## Semantic identity and diagnostics
 
 `TacticalCombatRecommendationIdentity` binds the result to:

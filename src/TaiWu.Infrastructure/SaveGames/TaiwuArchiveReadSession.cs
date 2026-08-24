@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using TaiWu.Application.CombatSnapshots;
 
 namespace TaiWu.Infrastructure.SaveGames;
 
@@ -229,12 +230,10 @@ internal sealed record TaiwuArchiveReadContext(
     ReadOnlyFileFingerprint SourceFingerprint,
     TaiwuArchiveLoadWarning? LoadWarning);
 
-internal sealed class TaiwuArchiveChangedException : IOException
+internal sealed class TaiwuArchiveChangedException
+    : CombatSnapshotSourceChangedException
 {
     public TaiwuArchiveChangedException()
-        : base(
-            "The Taiwu save changed while it was being read. "
-            + "The result was discarded; retry after the save is stable.")
     {
     }
 }

@@ -12,13 +12,23 @@ public sealed class TacticalExecutionContextReadRequest
         IEnumerable<TacticalRuleEvidenceObservation> evidence,
         TacticalExecutionProposal? proposal = null,
         TacticalExecutionObservation? currentObservation = null,
-        DateTimeOffset? currentObservationAt = null)
+        DateTimeOffset? currentObservationAt = null,
+        bool useSnapshotVersionRegistry = false)
     {
         SnapshotRequest = snapshotRequest
             ?? throw new ArgumentNullException(nameof(snapshotRequest));
         TargetGoalCodes = CopyUnique(
             targetGoalCodes,
-            nameof(targetGoalCodes));
+            nameof(targetGoalCodes),
+            useSnapshotVersionRegistry);
+        if (useSnapshotVersionRegistry && !TargetGoalCodes.IsEmpty)
+        {
+            throw new ArgumentException(
+                "Snapshot-version registry resolution cannot also accept preselected target goals.",
+                nameof(targetGoalCodes));
+        }
+
+        UsesSnapshotVersionRegistry = useSnapshotVersionRegistry;
         Evidence = CopyUniqueEvidence(evidence);
         Proposal = proposal;
         CurrentObservation = currentObservation;
@@ -36,6 +46,8 @@ public sealed class TacticalExecutionContextReadRequest
 
     public ImmutableArray<string> TargetGoalCodes { get; }
 
+    public bool UsesSnapshotVersionRegistry { get; }
+
     public ImmutableArray<TacticalRuleEvidenceObservation> Evidence { get; }
 
     public TacticalExecutionProposal? Proposal { get; }
@@ -46,7 +58,8 @@ public sealed class TacticalExecutionContextReadRequest
 
     private static ImmutableArray<string> CopyUnique(
         IEnumerable<string> values,
-        string parameterName)
+        string parameterName,
+        bool allowEmpty)
     {
         ArgumentNullException.ThrowIfNull(values);
         var copied = values.Select(value =>
@@ -60,12 +73,12 @@ public sealed class TacticalExecutionContextReadRequest
 
             return value.Trim();
         }).ToImmutableArray();
-        if (copied.IsEmpty
+        if (!allowEmpty && copied.IsEmpty
             || copied.Distinct(StringComparer.Ordinal).Count()
                 != copied.Length)
         {
             throw new ArgumentException(
-                "At least one unique tactical target goal code is required.",
+                "Tactical target goal codes must be unique.",
                 parameterName);
         }
 

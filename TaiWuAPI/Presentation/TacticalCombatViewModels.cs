@@ -1,5 +1,6 @@
 using TaiWu.Application.TacticalCombat;
 using TaiWu.Application.Localization;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.CombatRecommendations;
 using TaiWu.Domain.CombatSnapshots;
 using TaiWu.Domain.TacticalCombat;
@@ -61,7 +62,9 @@ public sealed record TacticalCombatViewModel(
     IReadOnlyList<TacticalScoreComponentViewModel> ScoreComponents,
     IReadOnlyList<TacticalCandidateGroupViewModel> CandidateGroups,
     IReadOnlyList<TacticalEvidenceSummaryViewModel> Evidence,
-    string SemanticFingerprint)
+    string SemanticFingerprint,
+    CompleteLoadoutViewModel? CompleteLoadout = null,
+    bool HasLegacyDiagnostic = false)
 {
     public bool HasPlan => Stages.Count > 0;
 
@@ -73,6 +76,100 @@ public sealed record TacticalCombatViewModel(
             ? "—"
             : SemanticFingerprint[..Math.Min(12, SemanticFingerprint.Length)];
 }
+
+public sealed record CompleteLoadoutViewModel(
+    string Fingerprint,
+    string ReferenceId,
+    CompleteLoadoutSelectionMode SelectionMode,
+    CompleteLoadoutExecutionReadinessState ExecutionReadiness,
+    bool IsClosestFoundWithinBounds,
+    IReadOnlyList<CompleteLoadoutCategoryViewModel> Categories,
+    CompleteLoadoutUniversalComparisonViewModel Universal,
+    IReadOnlyList<CompleteLoadoutDeviationViewModel> Deviations,
+    IReadOnlyList<CompleteLoadoutManualStepViewModel> ManualPreparation,
+    CompleteLoadoutSearchViewModel Search,
+    IReadOnlyList<CompleteLoadoutEvidenceGapViewModel> EvidenceGaps)
+{
+    public bool HasSelectedLoadout => Categories.Any(item =>
+        item.Selected is not null);
+
+    public string FingerprintPrefix =>
+        string.IsNullOrWhiteSpace(Fingerprint)
+            ? "—"
+            : Fingerprint[..Math.Min(12, Fingerprint.Length)];
+}
+
+public sealed record CompleteLoadoutCategoryViewModel(
+    SkillCategory Category,
+    CompleteLoadoutBudgetViewModel? Requested,
+    CompleteLoadoutBudgetViewModel? Current,
+    CompleteLoadoutBudgetViewModel? Selected,
+    IReadOnlyList<CompleteLoadoutSkillViewModel> Skills);
+
+public sealed record CompleteLoadoutBudgetViewModel(
+    int? Used,
+    int? Capacity,
+    int? Remaining);
+
+public sealed record CompleteLoadoutSkillViewModel(
+    int SkillId,
+    int? ReferenceSkillId,
+    string Name,
+    string? ReferenceName,
+    SkillCategory Category,
+    PracticeDirection? Direction,
+    int? EffectiveCost,
+    CompleteLoadoutDeviationKind MatchState,
+    bool IsSelected,
+    IReadOnlyList<BilingualText> Roles,
+    BilingualText Explanation);
+
+public sealed record CompleteLoadoutUniversalComparisonViewModel(
+    CompleteLoadoutUniversalViewModel? Requested,
+    CompleteLoadoutUniversalViewModel? Current,
+    CompleteLoadoutUniversalViewModel? Selected);
+
+public sealed record CompleteLoadoutUniversalViewModel(
+    int TotalSlots,
+    int Attack,
+    int Agility,
+    int Defense,
+    int Assistance,
+    int Unallocated)
+{
+    public int Allocated => Attack + Agility + Defense + Assistance;
+}
+
+public sealed record CompleteLoadoutDeviationViewModel(
+    CompleteLoadoutDeviationKind Kind,
+    SkillCategory? Category,
+    int? ReferenceSkillId,
+    int? SelectedSkillId,
+    BilingualText Summary,
+    BilingualText Guidance);
+
+public sealed record CompleteLoadoutManualStepViewModel(
+    int? SkillId,
+    BilingualText Action,
+    BilingualText Boundary);
+
+public sealed record CompleteLoadoutSearchViewModel(
+    CompleteLoadoutSearchCompletenessState State,
+    bool IsExhaustive,
+    int ReferenceItemCount,
+    int CandidateUniverseCount,
+    int ExploredCombinationCount,
+    int FeasibleCandidateCount,
+    int RetainedCandidateCount,
+    IReadOnlyList<CompleteLoadoutSearchTerminationKind> Terminations,
+    BilingualText Guidance);
+
+public sealed record CompleteLoadoutEvidenceGapViewModel(
+    CompleteLoadoutFeasibilityStatus Status,
+    SkillCategory? Category,
+    int? ReferenceSkillId,
+    BilingualText Summary,
+    BilingualText Guidance);
 
 public sealed record TacticalSelectedLoadoutViewModel(
     string Fingerprint,

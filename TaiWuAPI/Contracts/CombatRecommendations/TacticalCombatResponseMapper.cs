@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using TaiWu.Application.TacticalCombat;
+using TaiWu.Domain.CompleteLoadouts;
 using TaiWu.Domain.CombatSnapshots;
 using TaiWu.Domain.TacticalCombat;
 
@@ -27,11 +28,19 @@ public static class TacticalCombatResponseMapper
             MapPlan(compiled),
             new TacticalDiagnosticsResponse(
                 Map(result.WorkCounts),
-                result.Search is null
-                    ? null
-                    : checked((long)result.Search.Coverage.Elapsed.TotalMilliseconds),
+                result.CompleteSearch is not null
+                    ? checked((long)result.CompleteSearch.Coverage.Elapsed
+                        .TotalMilliseconds)
+                    : result.Search is null
+                        ? null
+                        : checked((long)result.Search.Coverage.Elapsed
+                            .TotalMilliseconds),
                 result.Context?.CapturedAtUtc,
-                result.Context?.LatestObservationAtUtc));
+                result.Context?.LatestObservationAtUtc),
+            Map(result.CompleteSelection, result.CompleteSearch),
+            new TacticalLegacyDiagnosticResponse(
+                result.LegacyIsMigrationDiagnostic,
+                result.LegacyComparison?.ComparisonReference.Value));
     }
 
     private static TacticalRecommendationIdentityResponse? Map(
@@ -47,7 +56,188 @@ public static class TacticalCombatResponseMapper
             value.PolicyFingerprint,
             value.SelectedLoadoutFingerprint,
             value.PlanFingerprint,
-            value.SemanticFingerprint);
+            value.SemanticFingerprint,
+            value.ReferenceFingerprint,
+            value.CompleteSearchFingerprint,
+            value.CompleteResultFingerprint);
+
+    private static CompleteLoadoutResponse? Map(
+        CompleteLoadoutSelectionEvaluation? selection,
+        CompleteLoadoutSearchResult? search)
+    {
+        if (selection is null || search is null)
+        {
+            return null;
+        }
+
+        var result = selection.Result;
+        return new CompleteLoadoutResponse(
+            result.Fingerprint,
+            result.SelectionMode,
+            result.ExecutionReadiness.State,
+            selection.IsClosestFoundWithinBounds,
+            Map(result.Reference),
+            new CompleteLoadoutFeasibilityResponse(
+                result.ExactFeasibility.OverallStatus,
+                result.ExactFeasibility.Fingerprint,
+                [.. result.ExactFeasibility.Facts.Select(item =>
+                    new CompleteLoadoutFeasibilityFactResponse(
+                        item.Code,
+                        item.Status,
+                        item.Category,
+                        item.ReferenceSkillId,
+                        item.GateKind,
+                        item.LimitationKind,
+                        item.LimitationCode,
+                        item.AffectedReferenceSkillIds,
+                        item.EvidenceReferences))]),
+            Map(result.SelectedLoadout),
+            [.. result.Deviations.Select(Map)],
+            [.. result.ExecutionReadiness.PreparationSteps.Select(item =>
+                new CompleteLoadoutManualStepResponse(
+                    item.Code,
+                    item.SkillId,
+                    item.RequiredDirection,
+                    item.EvidenceReferences))],
+            new CompleteLoadoutSearchCompletenessResponse(
+                result.SearchCompleteness.State,
+                result.SearchCompleteness.ReasonCode,
+                result.SearchCompleteness.IsExhaustive),
+            Map(search.Coverage));
+    }
+
+    private static CompleteLoadoutReferenceResponse Map(
+        CompleteLoadoutReference value) => new(
+            value.Source.Kind,
+            value.Source.ReferenceId,
+            value.Source.SourceVersion,
+            value.Fingerprint,
+            value.PreparationHorizon,
+            [.. value.Items.Select(item =>
+                new CompleteLoadoutReferenceItemResponse(
+                    item.SkillId,
+                    item.Category,
+                    item.Direction.State,
+                    item.Direction.Direction,
+                    item.EffectiveCost.State,
+                    item.EffectiveCost.Value,
+                    [.. item.RoleIntents.Select(intent =>
+                        new CompleteLoadoutRoleIntentResponse(
+                            intent.Kind,
+                            intent.Code,
+                            intent.ContributionCategory,
+                            intent.TacticalRole is null
+                                ? null
+                                : Role(intent.TacticalRole))) ]))],
+            [.. value.Categories.Select(item => CompleteBudget(
+                item.Category,
+                item.DisplayedBudget))],
+            value.UniversalTarget.Allocation is null
+                ? null
+                : CompleteUniversal(value.UniversalTarget.Allocation));
+
+    private static CompleteSelectedLoadoutResponse? Map(
+        CompleteSelectedLoadout? value) => value is null
+        ? null
+        : new(
+            value.Fingerprint,
+            [.. value.Categories.Select(category =>
+                new CompleteLoadoutCategoryResponse(
+                    category.Category,
+                    CompleteBudget(
+                        value.DerivedBudgets[category.Category]),
+                    [.. category.Skills.Select(Map)]))],
+            CompleteUniversal(value.UniversalAllocation),
+            value.ActiveDefense.SkillId,
+            value.ActiveAgility.SkillId,
+            [.. value.TacticalCoverage.Select(item =>
+                new CompleteLoadoutRoleCoverageResponse(
+                    Role(item.Role),
+                    item.Status,
+                    item.ContributingSkillIds,
+                    item.EvidenceReferences))]);
+
+    private static CompleteLoadoutSkillResponse Map(
+        CompleteLoadoutSelectedSkill value) => new(
+            value.SkillId,
+            value.Category,
+            value.Direction,
+            value.EffectiveCost,
+            [.. value.RoleAssignments.Select(item =>
+                new CompleteLoadoutRoleAssignmentResponse(
+                    Role(item.Role),
+                    item.UseKind))]);
+
+    private static CompleteLoadoutDeviationResponse Map(
+        CompleteLoadoutDeviation value) => new(
+            value.Kind,
+            value.ReasonCode,
+            value.Category,
+            value.ReferenceItem?.SkillId,
+            value.ReferenceItem?.Direction.Direction,
+            value.SelectedSkill?.SkillId,
+            value.SelectedSkill?.Direction,
+            value.ExpectedBudget is null
+                ? null
+                : CompleteBudget(value.Category!.Value, value.ExpectedBudget),
+            value.SelectedBudget is null
+                ? null
+                : CompleteBudget(value.SelectedBudget),
+            value.ExpectedUniversal?.Allocation is null
+                ? null
+                : CompleteUniversal(value.ExpectedUniversal.Allocation),
+            value.SelectedUniversal is null
+                ? null
+                : CompleteUniversal(value.SelectedUniversal),
+            value.UnresolvedStatus,
+            value.EvidenceReferences);
+
+    private static CompleteLoadoutBudgetResponse CompleteBudget(
+        SkillCategory category,
+        CompleteLoadoutBudgetTarget value) => new(
+            category,
+            value.Used,
+            value.Capacity,
+            value.Used.HasValue && value.Capacity.HasValue
+                ? value.Capacity.Value - value.Used.Value
+                : null);
+
+    private static CompleteLoadoutBudgetResponse CompleteBudget(
+        SlotBudget value) => new(
+            value.Category,
+            value.Used.IsAvailable ? value.Used.Value : null,
+            value.Capacity,
+            value.Remaining.IsAvailable ? value.Remaining.Value : null);
+
+    private static CompleteLoadoutUniversalResponse CompleteUniversal(
+        GenericSlotAllocation value) => new(
+            value.TotalSlots,
+            value.Attack,
+            value.Agility,
+            value.Defense,
+            value.Assistance,
+            value.Unallocated);
+
+    private static CompleteLoadoutSearchCoverageResponse Map(
+        CompleteLoadoutSearchCoverage value) => new(
+            value.Bounds.MaximumReferenceItems,
+            value.Bounds.MaximumDeterministicVariants,
+            value.Bounds.MaximumOptions,
+            value.Bounds.MaximumExploredCombinations,
+            checked((int)value.Bounds.MaximumElapsed.TotalMilliseconds),
+            value.Bounds.MaximumResults,
+            value.ReferenceItemCount,
+            value.ExactReferenceEvaluated,
+            value.CandidateDiscoveryCompleted,
+            value.GeneratedDeterministicVariantCount,
+            value.EvaluatedDeterministicVariantCount,
+            value.CandidateUniverseCount,
+            value.SearchedOptionCount,
+            value.ExploredCombinationCount,
+            value.FeasibleCandidateCount,
+            value.RetainedCandidateCount,
+            value.Terminations,
+            checked((int)value.Elapsed.TotalMilliseconds));
 
     private static TacticalSnapshotSummaryResponse? MapSnapshot(
         TacticalExecutionContextReadResult? value) => value is null
@@ -597,7 +787,10 @@ public static class TacticalCombatResponseMapper
             value.CandidateDiscoveries,
             value.Searches,
             value.Scores,
-            value.PlanCompilations);
+            value.PlanCompilations,
+            value.ReferenceResolutions,
+            value.CompleteSearches,
+            value.CompleteSelections);
 
     private static string Candidate(TacticalCandidateIdentity value) =>
         $"{value.SkillId}:{value.Direction.ToString().ToUpperInvariant()}";

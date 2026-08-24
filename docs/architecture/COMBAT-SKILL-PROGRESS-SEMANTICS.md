@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Verified for the detected version |
-| GameData product version | `1.0.0+68032f25c1d54dd4fb8fc65b7156e95bf87ec99a` |
+| GameData product version | `1.0.0+3918df411fc7c67fdc7f0094ca8619eacfe9da20` |
 | Scenario | [E2-001 golden skill atlas](../scenarios/E2-001-golden-skill-atlas.md) |
 | Backlog item | [E2-002](../roadmap/epic-002/BACKLOG.md#e2-002--verify-combat-skill-progression-and-study-detail-semantics) |
 
@@ -233,3 +233,7 @@ another.
 - The configured save advanced after E2-001 (its learned collection changed),
   and the guard correctly rejected the old expected snapshot without exposing
   the new path or fingerprint.
+- The 2026-08-23 current-version verification reused the already guarded
+  `3918df41` tactical state evidence, then read the current joined atlas twice
+  with an isolated temporary progress cache. The save, runtime, configuration,
+  and language sources were unchanged before and after.

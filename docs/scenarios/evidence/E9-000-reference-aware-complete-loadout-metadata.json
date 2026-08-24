@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "E9-000",
+  "observationDate": "2026-08-22",
+  "status": "complete",
+  "decision": "authorized-with-bounds",
+  "sourcePrecedence": [
+    "ConfirmedCurrentScreen",
+    "SameSnapshotGuardedSaveRead",
+    "VersionMatchedVerifiedRule",
+    "ImmutableCatalogueStaticFact",
+    "OlderSaveOrScenarioFixture",
+    "Inference"
+  ],
+  "catalogue": {
+    "schemaVersion": 4,
+    "gameDataVersion": "1.0.0",
+    "gameDataFingerprint": "6EA75645F786CCE0212A49B724D3CD7288908F92E1441C9E599F4C7D97A7E4DE",
+    "importerVersion": 3,
+    "builtAtUtc": "2026-08-05T18:10:42.1539545+00:00",
+    "definitionCount": 946,
+    "legendaryBookEffectCount": 84,
+    "warningCount": 4,
+    "errorCount": 0,
+    "openedReadOnlyImmutable": true,
+    "rawDescriptionsCommitted": false,
+    "modified": false
+  },
+  "currentVerifiedRule": {
+    "gameDataProductVersion": "1.0.0+3918df411fc7c67fdc7f0094ca8619eacfe9da20",
+    "semanticFingerprint": "64051C1234CECDFDCE070134FDA0380826154D16C1F171B52B6F7FE1C64ECD5D",
+    "apiSelectsByExactSnapshotVersion": false,
+    "registryMigrationRequired": true
+  },
+  "currentScreen": {
+    "sourceState": "ConfirmedCurrentScreen",
+    "budgets": {
+      "Neigong": { "used": 6, "cap": 6 },
+      "Attack": { "used": 9, "cap": 10 },
+      "Agility": { "used": 6, "cap": 7 },
+      "Defense": { "used": 8, "cap": 9 },
+      "Assistance": { "used": 3, "cap": 4 }
+    },
+    "unallocatedUniversal": 0,
+    "generatedUniversalTotal": { "state": "Unavailable" },
+    "universalAllocation": { "state": "Unavailable" },
+    "outranksOlderSave": true
+  },
+  "reference": {
+    "source": "SanitizedExpertReferenceObjective",
+    "itemCount": 24,
+    "directionRequirementSemantics": {
+      "Direct": "exact Direct direction is required",
+      "Reverse": "exact Reverse direction is required",
+      "AnyVerified": "the reference did not prescribe a direction; a currently verified feasible direction preserves parity"
+    },
+    "targetBudgets": {
+      "Neigong": { "used": 6, "cap": 6 },
+      "Attack": { "used": 9, "cap": 10 },
+      "Agility": { "used": 7, "cap": 7 },
+      "Defense": { "used": 8, "cap": 9 },
+      "Assistance": { "used": 4, "cap": 4 }
+    },
+    "skills": [
+      { "skillId": 0, "category": "Neigong", "directionRequirement": "AnyVerified", "staticCost": 1, "directEffectId": 106, "reverseEffectId": 832, "roleIntent": "UniversalCapacitySource", "contribution": { "Attack": 0, "Agility": 0, "Defense": 0, "Assistance": 0, "Universal": 4 } },
+      { "skillId": 105, "category": "Neigong", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 97, "reverseEffectId": 823, "roleIntent": "CategoryCapacitySource", "contribution": { "Attack": 2, "Agility": 1, "Defense": 0, "Assistance": 0, "Universal": 0 } },
+      { "skillId": 5, "category": "Neigong", "directionRequirement": "AnyVerified", "staticCost": 1, "directEffectId": 1, "reverseEffectId": 727, "roleIntent": "CategoryCapacitySource", "contribution": { "Attack": 1, "Agility": 0, "Defense": 2, "Assistance": 0, "Universal": 0 } },
+      { "skillId": 41, "category": "Neigong", "directionRequirement": "AnyVerified", "staticCost": 1, "directEffectId": 36, "reverseEffectId": 762, "roleIntent": "CategoryCapacitySource", "contribution": { "Attack": 0, "Agility": 0, "Defense": 2, "Assistance": 0, "Universal": 1 } },
+      { "skillId": 42, "category": "Neigong", "directionRequirement": "AnyVerified", "staticCost": 1, "directEffectId": 37, "reverseEffectId": 763, "roleIntent": "CategoryCapacitySource", "contribution": { "Attack": 1, "Agility": 0, "Defense": 2, "Assistance": 0, "Universal": 0 } },
+      { "skillId": 40, "category": "Neigong", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 35, "reverseEffectId": 761, "roleIntent": "CategoryCapacitySource", "contribution": { "Attack": 2, "Agility": 0, "Defense": 1, "Assistance": 0, "Universal": 0 } },
+      { "skillId": 604, "category": "Attack", "directionRequirement": "Reverse", "staticCost": 3, "directEffectId": 338, "reverseEffectId": 1064, "roleIntent": "ThreatSuppression" },
+      { "skillId": 686, "category": "Attack", "directionRequirement": "Reverse", "staticCost": 2, "directEffectId": 696, "reverseEffectId": 1422, "roleIntent": "StartMarkRemoval" },
+      { "skillId": 602, "category": "Attack", "directionRequirement": "Reverse", "staticCost": 2, "directEffectId": 336, "reverseEffectId": 1062, "roleIntent": "ReferenceParityOnly" },
+      { "skillId": 616, "category": "Attack", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 525, "reverseEffectId": 1251, "roleIntent": "RecoveryCast" },
+      { "skillId": 599, "category": "Attack", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 333, "reverseEffectId": 1059, "roleIntent": "RecoveryCast" },
+      { "skillId": 134, "category": "Agility", "directionRequirement": "Reverse", "staticCost": 3, "directEffectId": 247, "reverseEffectId": 973, "roleIntent": "ResonanceDurationMitigation" },
+      { "skillId": 150, "category": "Agility", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 263, "reverseEffectId": 989, "roleIntent": "MobilityFallback" },
+      { "skillId": 151, "category": "Agility", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 264, "reverseEffectId": 990, "roleIntent": "EnemyCastConstraint" },
+      { "skillId": 147, "category": "Agility", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 260, "reverseEffectId": 986, "roleIntent": "ReferenceParityOnly" },
+      { "skillId": 148, "category": "Agility", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 261, "reverseEffectId": 987, "roleIntent": "RetreatCounter" },
+      { "skillId": 295, "category": "Defense", "directionRequirement": "Reverse", "staticCost": 3, "directEffectId": 193, "reverseEffectId": 919, "roleIntent": "ActiveMarkRemoval" },
+      { "skillId": 303, "category": "Defense", "directionRequirement": "Reverse", "staticCost": 3, "directEffectId": 201, "reverseEffectId": 927, "roleIntent": "ActiveDefenseFallback" },
+      { "skillId": 2, "category": "Defense", "directionRequirement": "AnyVerified", "staticCost": 1, "directEffectId": 1739, "reverseEffectId": 1740, "roleIntent": "OpeningDefense" },
+      { "skillId": 289, "category": "Defense", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 187, "reverseEffectId": 913, "roleIntent": "CounterattackRecovery" },
+      { "skillId": 267, "category": "Assistance", "directionRequirement": "Direct", "staticCost": 1, "directEffectId": 165, "reverseEffectId": 891, "roleIntent": "MarkDurationMitigation" },
+      { "skillId": 265, "category": "Assistance", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 163, "reverseEffectId": 889, "roleIntent": "MindDefense" },
+      { "skillId": 280, "category": "Assistance", "directionRequirement": "Reverse", "staticCost": 1, "directEffectId": 178, "reverseEffectId": 904, "roleIntent": "CloseRangeDefense" },
+      { "skillId": 252, "category": "Assistance", "directionRequirement": "Direct", "staticCost": 1, "directEffectId": 150, "reverseEffectId": 876, "roleIntent": "ReferenceParityOnly" }
+    ],
+    "innerContributionTotals": {
+      "Attack": 6,
+      "Agility": 1,
+      "Defense": 7,
+      "Assistance": 0,
+      "Universal": 5
+    },
+    "baseCapacities": {
+      "Neigong": 6,
+      "Attack": 2,
+      "Agility": 2,
+      "Defense": 2,
+      "Assistance": 2
+    },
+    "preUniversalCapacities": {
+      "Neigong": 6,
+      "Attack": 8,
+      "Agility": 3,
+      "Defense": 9,
+      "Assistance": 2
+    }
+  },
+  "syntheticExactFixture": {
+    "fixtureOnly": true,
+    "productionAuthorization": false,
+    "generatedUniversalTotal": 8,
+    "contributionSources": [
+      { "sourceId": "REFERENCE-INNER-POWER-UNIVERSAL", "value": 5, "sourceState": "CatalogueConfirmed" },
+      { "sourceId": "E9-SYN-U-001", "value": 3, "sourceState": "SyntheticFixtureOnly" }
+    ],
+    "allocation": {
+      "Attack": 2,
+      "Agility": 4,
+      "Defense": 0,
+      "Assistance": 2
+    },
+    "unallocatedUniversal": 0,
+    "derivedCapacities": {
+      "Neigong": 6,
+      "Attack": 10,
+      "Agility": 7,
+      "Defense": 9,
+      "Assistance": 4
+    },
+    "expectedSelectionMode": "ExactReference",
+    "expectedExecutionReadiness": "ReadyNow"
+  },
+  "currentEvidenceBoundary": {
+    "referenceInnerUniversalContribution": 5,
+    "displayedCapsConfirmed": true,
+    "displayedUnallocatedUniversalConfirmed": true,
+    "remainingModifierSourceIdentity": { "state": "Unavailable" },
+    "mayAssertExactReference": false,
+    "unavailableRequiredDirections": [
+      { "skillId": 686, "direction": "Reverse", "state": "UnavailableFuturePrerequisite" },
+      { "skillId": 295, "direction": "Reverse", "state": "UnavailableCurrentEvidence" }
+    ],
+    "sanitizedFixtureManualPreparationOnly": [
+      { "skillId": 151, "direction": "Reverse" },
+      { "skillId": 265, "direction": "Reverse" },
+      { "skillId": 295, "direction": "Reverse", "notCurrentProfileProof": true }
+    ],
+    "innerPowerBacklash": {
+      "state": "ConfirmedInGuardedFixture",
+      "affectedActiveSkillIds": [686],
+      "equippedInnerPowerAutomaticallyExcluded": false
+    },
+    "costRules": {
+      "referenceCostsAreStaticCatalogueCosts": true,
+      "masteryReduction": "one slot with minimum one only when exact mastery is verified",
+      "legendaryFixedCost": "one slot only when an exact saved legendary assignment is verified",
+      "unknownEvidenceMayDiscount": false
+    }
+  },
+  "implementationInventory": {
+    "uiObservationCarriesDisplayedBudgets": false,
+    "apiAlreadySupportsDisplayedBudgetSet": true,
+    "visibleRecommendationSurfaces": [
+      "TacticalCombatPlan",
+      "LegacyLoadoutComparisonMatrix"
+    ],
+    "sameRequestProducesTwoPeerMeanings": true,
+    "apiHardcodesHistoricalGoals": true,
+    "exactVersionRuleResolverExists": true,
+    "legacyInnerPowerOrdering": [
+      "retain current skills",
+      "minimize manual changes",
+      "minimize selected inner powers",
+      "maximize remaining outer capacity",
+      "stable skill IDs"
+    ],
+    "epic8TacticalSelection": "target-role tactical core, not complete reference parity",
+    "referenceEvaluatedBeforeGeneralSearch": false,
+    "candidateAdmission": [
+      "version-matched admitted tactical roles",
+      "currently equipped retained-only candidates"
+    ],
+    "referenceOnlyParityAdmission": false,
+    "unknownRequirementCollectionsPreserved": false,
+    "existingBounds": {
+      "maximumOptions": 16,
+      "maximumExploredCombinations": 65536,
+      "maximumElapsedMilliseconds": 2000,
+      "maximumReturnedResults": 256,
+      "truncationReportsCompleteness": false
+    }
+  },
+  "firstDeliveryBounds": {
+    "maximumReferenceItems": 32,
+    "maximumDeterministicPreSearchVariants": 128,
+    "maximumOptions": 32,
+    "maximumExploredCombinations": 65536,
+    "maximumElapsedMilliseconds": 2000,
+    "maximumReturnedResults": 256,
+    "exactReferenceOutsideGeneralOptionAndCombinationLimits": true,
+    "allPhasesShareOneElapsedBudget": true,
+    "cancellationScope": [
+      "reference validation",
+      "exact reference evaluation",
+      "deterministic variants",
+      "discovery",
+      "pruning",
+      "general search",
+      "ranking",
+      "projection"
+    ],
+    "cancellationCheckBoundary": "before and after each reference item, variant, and recursive search iteration",
+    "limitReason": "24 reference items fit with eight-item schema headroom; 128 variants cover deterministic exact and single-failure repair probes without exponential pre-search enumeration"
+  },
+  "representativeScenarios": [
+    { "scenarioId": "E9-REF-SYN-EXACT-001", "kind": "all-conditions-satisfied", "expectedSelectionMode": "ExactReference", "expectedReadiness": "ReadyNow" },
+    { "scenarioId": "E9-REF-CURRENT-001", "kind": "current-evidence", "expectedSelectionMode": "ClosestFeasible", "reasonCodes": ["UNATTRIBUTED_CAPACITY_SOURCE", "REQUIRED_REVERSE_DIRECTION_UNAVAILABLE", "INNER_POWER_BACKLASH_ON_USE"] },
+    { "scenarioId": "E9-REF-GATE-DIRECTION-001", "kind": "single-hard-gate", "expectedSelectionMode": "ClosestFeasible", "reasonCodes": ["REQUIRED_REVERSE_DIRECTION_UNAVAILABLE"] },
+    { "scenarioId": "E9-REF-GATE-CAPACITY-001", "kind": "single-hard-gate", "expectedSelectionMode": "ClosestFeasible", "reasonCodes": ["UNRESOLVED_CAPACITY_PROVENANCE"] },
+    { "scenarioId": "E9-REF-GATE-BACKLASH-001", "kind": "single-hard-gate", "expectedSelectionMode": "ClosestFeasible", "reasonCodes": ["INNER_POWER_BACKLASH_ON_USE"] },
+    { "scenarioId": "E9-REF-GATE-MULTI-001", "kind": "multiple-hard-gates", "expectedSelectionMode": "ClosestFeasible", "reasonCodes": ["REQUIRED_REVERSE_DIRECTION_UNAVAILABLE", "UNRESOLVED_CAPACITY_PROVENANCE", "INNER_POWER_BACKLASH_ON_USE"] },
+    { "scenarioId": "E9-REF-UNKNOWN-001", "kind": "missing-evidence", "expectedSelectionMode": "ClosestFeasible", "reasonCodes": ["UNKNOWN_EFFECTIVE_COST", "UNKNOWN_REQUIREMENT_STATE"] },
+    { "scenarioId": "E9-REF-BOUNDED-001", "kind": "bounded-search", "expectedSelectionMode": "ClosestFeasible", "reasonCodes": ["SEARCH_TRUNCATED"] }
+  ],
+  "saveInspection": {
+    "freshResultAvailable": false,
+    "reasonCode": "INSPECTOR_INTERPRETER_COMPILATION_UNSUPPORTED",
+    "futureAvailabilityInferred": false,
+    "sourceWriteInvoked": false
+  },
+  "repository": {
+    "containsSaveContent": false,
+    "containsSavePath": false,
+    "containsSaveHash": false,
+    "containsCharacterIdentifier": false,
+    "containsRawProprietaryDescriptions": false,
+    "containsScreenshot": false
+  }
+}

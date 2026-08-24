@@ -20,15 +20,28 @@ public static class VerifiedTacticalCombatRuleSets
     public static TacticalCombatRuleSet CurrentLaterMagicSound { get; } =
         CreateCurrentLaterMagicSound();
 
+    public static TacticalCombatRuleSet? FindExact(
+        string gameDataVersion)
+    {
+        if (string.IsNullOrWhiteSpace(gameDataVersion))
+        {
+            throw new ArgumentException(
+                "A GameData version is required.",
+                nameof(gameDataVersion));
+        }
+
+        var version = gameDataVersion.Trim();
+        return new[] { HistoricalMagicSound, CurrentLaterMagicSound }
+            .SingleOrDefault(ruleSet => ruleSet.SupportedGameDataVersions
+                .Contains(version, StringComparer.Ordinal));
+    }
+
     public static TacticalCombatRuleResolution ResolveExact(
         string gameDataVersion,
         IEnumerable<string> targetGoalCodes,
         IEnumerable<TacticalRuleEvidenceObservation> evidence) =>
-        string.Equals(
-            gameDataVersion,
-            CurrentLaterMagicSound.SupportedGameDataVersions[0],
-            StringComparison.Ordinal)
-            ? CurrentLaterMagicSound.Resolve(
+        FindExact(gameDataVersion) is { } exact
+            ? exact.Resolve(
                 gameDataVersion,
                 targetGoalCodes,
                 evidence)
