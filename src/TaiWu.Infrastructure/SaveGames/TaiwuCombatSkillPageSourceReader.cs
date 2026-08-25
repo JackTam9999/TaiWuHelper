@@ -138,6 +138,7 @@ internal sealed class TaiwuCombatSkillPageSourceReader(
         var unsupportedReadingStates = 0;
         var unsupportedBookLayouts = 0;
         var unavailableCharacters = 0;
+        HashSet<int> unregisteredSourceCharacters = [];
         var index = 0;
         foreach (var (characterId, character) in
                  DomainManager.Character.Characters.OrderBy(pair => pair.Key))
@@ -149,7 +150,11 @@ internal sealed class TaiwuCombatSkillPageSourceReader(
 
             try
             {
-                var characterContext = DescribeCharacter(character, text);
+                var candidateCountBeforeCharacter = candidates.Count;
+                var characterContext = DescribeCharacter(
+                    characterId,
+                    character,
+                    text);
                 if (characterId != taiwuId)
                 {
                     var skills = DomainManager.CombatSkill
@@ -220,6 +225,13 @@ internal sealed class TaiwuCombatSkillPageSourceReader(
                         matchingDetails,
                         isTaiwuInventory: characterId == taiwuId));
                 }
+
+                if (candidates.Count > candidateCountBeforeCharacter
+                    && characterContext.HasNominalLocation
+                    && !characterContext.IsRegisteredAtLocation)
+                {
+                    unregisteredSourceCharacters.Add(characterId);
+                }
             }
             catch (Exception exception)
                 when (exception is ArgumentException
@@ -246,6 +258,13 @@ internal sealed class TaiwuCombatSkillPageSourceReader(
             "PAGE_SOURCE_CHARACTER_UNAVAILABLE",
             unavailableCharacters,
             "character records could not be inspected and were omitted");
+        AddAggregateWarning(
+            warnings,
+            "PAGE_SOURCE_LOCATION_UNREGISTERED",
+            unregisteredSourceCharacters.Count,
+            "source characters retained nominal coordinates but were not "
+            + "present in their map-block rosters and were treated as "
+            + "unlocated");
 
         var ordered = candidates
             .OrderBy(candidate => candidate.IsActionable ? 0 : 1)
@@ -282,6 +301,7 @@ internal sealed class TaiwuCombatSkillPageSourceReader(
             ? CombatSkillPageSourceAvailability.TaiwuInventory
             : !string.IsNullOrWhiteSpace(character.Name)
                 && !string.IsNullOrWhiteSpace(character.LocationName)
+                && character.IsRegisteredAtLocation
                 ? CombatSkillPageSourceAvailability.Locatable
                 : CombatSkillPageSourceAvailability.Unlocated;
         return new CombatSkillPageSourceCandidate(
@@ -300,6 +320,7 @@ internal sealed class TaiwuCombatSkillPageSourceReader(
     }
 
     private static CharacterContext DescribeCharacter(
+        int characterId,
         Character character,
         TaiwuGameTextContext text)
     {
@@ -310,7 +331,8 @@ internal sealed class TaiwuCombatSkillPageSourceReader(
             character.GetCurrAge(),
             location.IsValid() ? location.AreaId : null,
             location.IsValid() ? location.BlockId : null,
-            text.ResolveLocationName(location));
+            text.ResolveLocationName(location),
+            TaiwuCharacterMapPresence.IsVerified(characterId, location));
     }
 
     internal static ImmutableHashSet<string>? DecodeBookDetailIds(
@@ -379,5 +401,9 @@ internal sealed class TaiwuCombatSkillPageSourceReader(
         int? Age,
         int? AreaId,
         int? BlockId,
-        string? LocationName);
+        string? LocationName,
+        bool IsRegisteredAtLocation)
+    {
+        public bool HasNominalLocation => AreaId.HasValue && BlockId.HasValue;
+    }
 }

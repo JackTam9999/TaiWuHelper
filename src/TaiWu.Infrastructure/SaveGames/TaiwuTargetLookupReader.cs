@@ -47,6 +47,7 @@ internal sealed class TaiwuTargetLookupReader(
 
         var taiwuId = DomainManager.Taiwu.GetTaiwuCharId();
         List<TargetLookupEntry> entries = [];
+        var unregisteredLocations = 0;
         var index = 0;
         foreach (var (characterId, character) in
                  DomainManager.Character.Characters.OrderBy(pair => pair.Key))
@@ -61,12 +62,25 @@ internal sealed class TaiwuTargetLookupReader(
                 continue;
             }
 
-            TryMapCharacter(
+            if (TryMapCharacter(
                 characterId,
                 character,
                 text,
                 entries,
-                warnings);
+                warnings))
+            {
+                unregisteredLocations++;
+            }
+        }
+
+        if (unregisteredLocations > 0)
+        {
+            warnings.Add(new TargetLookupWarning(
+                "TARGET_LOCATION_UNREGISTERED",
+                $"{unregisteredLocations} character records retained "
+                + "nominal coordinates but were not present in their "
+                + "map-block rosters; those locations were treated as "
+                + "unavailable."));
         }
 
         return new TargetLookupSnapshot(
@@ -76,7 +90,7 @@ internal sealed class TaiwuTargetLookupReader(
             warnings);
     }
 
-    private static void TryMapCharacter(
+    private static bool TryMapCharacter(
         int characterId,
         Character character,
         TaiwuGameTextContext text,
@@ -105,27 +119,32 @@ internal sealed class TaiwuTargetLookupReader(
                         "TARGET_NAME_UNAVAILABLE",
                         $"Character {characterId} was omitted because its "
                         + "display name is unavailable."));
-                return;
+                return false;
             }
 
             var location = character.GetLocation();
+            var isRegisteredAtLocation =
+                TaiwuCharacterMapPresence.IsVerified(characterId, location);
             string? locationName = null;
-            try
+            if (isRegisteredAtLocation)
             {
-                locationName = text.ResolveLocationName(location);
-            }
-            catch (Exception exception)
-                when (exception is ArgumentException
-                    or InvalidOperationException
-                    or IndexOutOfRangeException
-                    or NullReferenceException)
-            {
-                warnings.Add(
-                    new TargetLookupWarning(
-                        "TARGET_LOCATION_UNAVAILABLE",
-                        $"Character {characterId} was retained without a "
-                        + "localized location because its map context is "
-                        + $"unavailable: {exception.Message}"));
+                try
+                {
+                    locationName = text.ResolveLocationName(location);
+                }
+                catch (Exception exception)
+                    when (exception is ArgumentException
+                        or InvalidOperationException
+                        or IndexOutOfRangeException
+                        or NullReferenceException)
+                {
+                    warnings.Add(
+                        new TargetLookupWarning(
+                            "TARGET_LOCATION_UNAVAILABLE",
+                            $"Character {characterId} was retained without a "
+                            + "localized location because its map context is "
+                            + $"unavailable: {exception.Message}"));
+                }
             }
 
             entries.Add(
@@ -133,12 +152,13 @@ internal sealed class TaiwuTargetLookupReader(
                     characterId,
                     displayName,
                     character.GetCurrAge(),
-                    location.AreaId,
-                    location.BlockId,
+                    isRegisteredAtLocation ? location.AreaId : -1,
+                    isRegisteredAtLocation ? location.BlockId : -1,
                     locationName,
                     kind,
                     templateId,
                     character.GetConsummateLevel()));
+            return location.IsValid() && !isRegisteredAtLocation;
         }
         catch (Exception exception)
             when (exception is ArgumentException
@@ -150,6 +170,7 @@ internal sealed class TaiwuTargetLookupReader(
                     "TARGET_CONTEXT_UNAVAILABLE",
                     $"Character {characterId} was omitted because its "
                     + $"lookup context is unavailable: {exception.Message}"));
+            return false;
         }
     }
 
