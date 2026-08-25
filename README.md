@@ -113,3 +113,4 @@ dotnet test
 - [EPIC-007: Evidence-aware village workforce and building assignment planner](docs/roadmap/epic-007/EPIC.md)
 - [EPIC-008: Evidence-backed exact-target tactical combat planner](docs/roadmap/epic-008/EPIC.md)
 - [EPIC-009: Reference-aware complete loadout recommendation](docs/roadmap/epic-009/EPIC.md)
+- [EPIC-010: Evidence-aware companion development planner](docs/roadmap/epic-010/EPIC.md)

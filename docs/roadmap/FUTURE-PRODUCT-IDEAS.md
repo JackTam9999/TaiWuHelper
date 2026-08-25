@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Status | Ongoing discovery |
-| Scope | Ongoing product discovery alongside Epic 9 planning |
-| Related epics | EPIC-001 through EPIC-009 |
-| Last updated | 2026-08-22 |
+| Scope | Ongoing product discovery alongside Epic 10 planning |
+| Related epics | EPIC-001 through EPIC-010 |
+| Last updated | 2026-08-25 |
 
 ## Purpose
 
@@ -233,13 +233,17 @@ or party changes.
 
 ### PI-009 — Companion development planner
 
+**Status:** Promoted to
+[EPIC-010](./epic-010/EPIC.md) on 2026-08-25.
+
 **Current bounded precursor:** On 2026-08-19, the companion finder gained a
 read-only `SUCCESSION_CANDIDATE_READINESS` shortlist over the current group and
 the verified village-work candidate source. Its disclosed formula is complete
 saved-base capability breadth minus exact current age. This is only an initial
 candidate comparison: age is not remaining lifespan, and the source and score
 do not prove inheritance eligibility, transferable progress, or future growth.
-The development and inheritance mechanics below therefore remain future work.
+The development and inheritance mechanics below therefore begin behind the
+hard evidence gate in E10-000 rather than becoming implied capabilities.
 
 Create a staged, information-only development plan for an existing or selected
 同道. Start from a chosen future role, identify the gap between current and
@@ -431,24 +435,35 @@ The product owner promoted and completed these discovery ideas:
    [EPIC-008](./epic-008/EPIC.md) on 2026-08-20 and completed after its
    historical evidence gate, implementation, guarded representative checks,
    independent closure review, and product-owner approval on 2026-08-21.
+8. Reference-aware complete loadout recommendation — promoted to
+   [EPIC-009](./epic-009/EPIC.md) on 2026-08-23 and completed after its exact,
+   closest-feasible, guarded representative, bilingual browser, independent
+   review, and product-owner approval gates on 2026-08-24.
 
-### Current candidates after Epic 9 planning
+### Active promotion
+
+The companion development planner was promoted to
+[EPIC-010](./epic-010/EPIC.md) on 2026-08-25. Epic 10 starts with a hard source
+and evidence decision: if no development opportunity can be interpreted
+without speculation, the first vertical must remain a typed current-to-target
+gap report rather than inventing training or inheritance steps.
+
+### Current candidates after Epic 10 promotion
 
 The current-version complete anti-magic-sound loadout expansion was completed
 through E8-F07 on 2026-08-22 and is no longer an open candidate.
 
 The follow-on gap between that tactical result and an expert complete reference
-configuration is now planned as
-[EPIC-009](./epic-009/EPIC.md). Epic 9 adds complete displayed-budget input,
+configuration was completed through
+[EPIC-009](./epic-009/EPIC.md). Epic 9 added complete displayed-budget input,
 exact-reference feasibility, closest-feasible deviations, coupled inner-power
-selection, and one authoritative loadout result; it does not reopen the
+selection, and one authoritative loadout result without reopening the
 completed Epic 8 vertical.
 
-1. Companion development planner.
-2. Library and book planning, assessed after the Epic 7 source boundary rather
+1. Library and book planning, assessed after the Epic 7 source boundary rather
    than assumed to share its first assignment vertical.
-3. Version-aware observation, recommendation, and outcome persistence.
-4. Shareable recommendation card, which may remain a smaller enhancement
+2. Version-aware observation, recommendation, and outcome persistence.
+3. Shareable recommendation card, which may remain a smaller enhancement
    because copy and print foundations already exist.
 
 The companion and settlement ideas intentionally remain separate. They may
@@ -467,7 +482,7 @@ than partial role rules:
 | General combat-support role | Party synergy, timing, teammate commands, survivability, and composition mechanics | Qualification and learned skills do not prove support value |
 | Martial-art teaching role | Relationship, interaction, teachability, book/content, and live-context rules | No teaching claim |
 | Recruitable-prospect role | Recruitment availability, relationship thresholds, dialogue/event, travel, and party-capacity rules | Current group members only |
-| Inheritance or long-term potential | Verified growth, transfer, age-horizon, and development rules | Continue under PI-009 |
+| Inheritance or long-term potential | Verified growth, transfer, age-horizon, and development rules | Continue under [Epic 10](./epic-010/EPIC.md) only where E10-000 authorizes the evidence |
 | Settlement/work role | Villager availability, assignment, building, resource, and output rules | Continue under PI-010 |
 
 Names, locations, age, learned skills, raw descriptions, and nearby APIs remain
