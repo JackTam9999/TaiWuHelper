@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "inspectionDate": "2026-08-25",
+  "steamApplicationId": 838350,
+  "steamBuildId": 24769549,
+  "gameDataProductVersion": "1.0.0+3918df411fc7c67fdc7f0094ca8619eacfe9da20",
+  "profileMappingVersion": "3",
+  "fingerprintSchemaVersion": "3",
+  "capabilitySummaryVersion": "1",
+  "evidenceGateResult": "GAP_ONLY",
+  "approvedObjective": {
+    "identity": "MARTIAL_BASE_APTITUDE_TARGET",
+    "version": "1",
+    "disciplineDomain": "Martial",
+    "disciplineCount": 14,
+    "targetKind": "Minimum",
+    "targetValueKind": "Int16",
+    "currentField": "BaseMartialQualification",
+    "reachability": "Unknown"
+  },
+  "baselineShape": {
+    "mainAttributeCount": 6,
+    "martialDisciplineCount": 14,
+    "lifeSkillDisciplineCount": 16,
+    "currentModifiedQualification": "Unsupported",
+    "currentModifiedAttainment": "Unsupported"
+  },
+  "opportunityRegistry": {
+    "version": "1",
+    "productionEntryCount": 0,
+    "decision": "No inspected proposal has independently verified effect, requirements, current availability, cost, timing, and exact-version evidence."
+  },
+  "limits": {
+    "sourceReads": 1,
+    "selectedCompanions": 1,
+    "objectives": 1,
+    "capabilityTargets": 1,
+    "gapEvaluations": 1,
+    "profileScanLimit": 512,
+    "opportunities": 0,
+    "phases": 0,
+    "steps": 0,
+    "combinations": 0,
+    "alternatives": 0,
+    "coldReadMilliseconds": 30000,
+    "warmReadMilliseconds": 2000
+  },
+  "verification": {
+    "publicMetadataMemberMatches": 425,
+    "metadataGuardedSourceCount": 4,
+    "metadataGuardedSourcesUnchanged": 4,
+    "configuredSaveSnapshotIntegrationTest": "Passed",
+    "configuredSaveSnapshotDurationMilliseconds": 25244,
+    "commitsLocalIdentityOrValue": false,
+    "modifiesGameOwnedState": false
+  }
+}

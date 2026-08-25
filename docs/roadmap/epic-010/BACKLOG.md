@@ -75,7 +75,7 @@ Every completed item must:
 
 ### E10-000 — Freeze the selected-companion development evidence boundary
 
-**Status:** Planned
+**Status:** Completed
 
 **Priority:** P0
 
@@ -92,54 +92,77 @@ supported GameData version. This slice authorizes or narrows every later slice.
 
 #### Acceptance criteria
 
-- [ ] The existing companion identity, membership, eligibility, profile,
+- [x] The existing companion identity, membership, eligibility, profile,
       enrichment, role, shortlist, comparison, and candidate-source contracts
       are traced before any new model is proposed.
-- [ ] `SUCCESSION_CANDIDATE_READINESS` is documented as complete saved-base
+- [x] `SUCCESSION_CANDIDATE_READINESS` is documented as complete saved-base
       capability breadth minus exact current age, including its precise
       limitation and every claim it cannot support.
-- [ ] Save, installed GameData, language resources, helper catalogue, verified
+- [x] Save, installed GameData, language resources, helper catalogue, verified
       rules, and manual observations are inventoried separately with version,
       provenance, freshness, and read-only access boundaries.
-- [ ] Current saved-base aptitude, learned progress, equipment, features,
+- [x] Current saved-base aptitude, learned progress, equipment, features,
       membership, location, relationship, age, resources, books/pages,
       teaching, training, transfer, inheritance, and live modifier fields are
       each classified as available, unavailable, conflicting, unsupported, or
       out of scope.
-- [ ] At least one proposed objective is represented with stable IDs, typed
+- [x] At least one proposed objective is represented with stable IDs, typed
       target capabilities, evidence, and source version; localized labels are
       display-only.
-- [ ] Every proposed development opportunity records the exact effect,
+- [x] Every proposed development opportunity records the exact effect,
       requirements, availability source, cost/resource source, timing or phase
       boundary, and evidence needed to make it actionable.
-- [ ] A raw effect description, localized name, apparent ID relationship,
+- [x] A raw effect description, localized name, apparent ID relationship,
       community memory, or historical mechanic is explicitly insufficient to
       authorize an opportunity.
-- [ ] Missing opportunity availability is distinguished from confirmed
+- [x] Missing opportunity availability is distinguished from confirmed
       absence, unmet prerequisites, unsupported mechanics, and future state.
-- [ ] The evidence decides whether the first vertical is an actionable plan or
+- [x] The evidence decides whether the first vertical is an actionable plan or
       a gap-only result; unsupported opportunity types are removed rather than
       simulated.
-- [ ] Inheritance and succession remain non-actionable unless source/recipient
+- [x] Inheritance and succession remain non-actionable unless source/recipient
       eligibility, transferable content, timing, requirements, and verified
       effects are all independently established.
-- [ ] Numeric limits are proposed for source reads, capabilities, objectives,
+- [x] Numeric limits are proposed for source reads, capabilities, objectives,
       opportunities, phases, steps, combinations, elapsed time, and result
       alternatives.
-- [ ] A sanitized golden fixture and one guarded current-source scenario can
-      exercise satisfied, actionable, unknown, blocked, and unsupported states
-      without copying proprietary raw content.
-- [ ] Before/after hashes are planned for every representative save, GameData,
+- [x] A sanitized golden fixture and one guarded current-source scenario can
+      exercise satisfied, positive-gap, unknown, conflicting, and unsupported
+      states without copying proprietary raw content; the evidence gate removes
+      the unverified actionable state from the first vertical.
+- [x] Before/after hashes are planned for every representative save, GameData,
       language, helper catalogue, cache, configuration, and fixture source.
-- [ ] The evidence report either authorizes E10-001 through E10-008 or narrows
+- [x] The evidence report either authorizes E10-001 through E10-008 or narrows
       their contracts and acceptance criteria before implementation starts.
 
 #### Evidence
 
-- Planned: `docs/scenarios/E10-000-companion-development-evidence.md`.
-- Planned: sanitized evidence metadata under `docs/scenarios/evidence/`.
-- Planned: architecture boundary update documenting approved source reads and
-  forbidden interpretation paths.
+- Recorded: `docs/scenarios/E10-000-companion-development-evidence.md`.
+- Recorded: `docs/scenarios/evidence/E10-000-companion-development-metadata.json`.
+- Recorded: `docs/architecture/COMPANION-DEVELOPMENT-EVIDENCE-BOUNDARY.md`.
+
+#### Evidence-gate decision and backlog narrowing
+
+E10-000 selects a gap-only first vertical. The production opportunity registry
+contains zero entries because no inspected proposal has independently verified
+effect, requirements, current availability, cost, timing, and exact-version
+evidence. The following decisions override action-oriented acceptance wording
+in E10-001 through E10-008 for this first vertical:
+
+| Slice | Narrowed first-vertical contract |
+|---|---|
+| E10-001 | Read or reuse one selected profile from the existing immutable candidate snapshot; add no unverified current fields |
+| E10-002 | Model `MARTIAL_BASE_APTITUDE_TARGET/v1` and typed current-versus-target gap states; target does not imply reachability |
+| E10-003 | Resolve an exact-version empty production registry and typed unsupported opportunity evidence; admit no candidate opportunity |
+| E10-004 | Return satisfied, gap-reported, incomplete, stale, conflict, or unsupported outcomes with zero phases, steps, combinations, and alternatives; `PlanAvailable` is unreachable |
+| E10-005 | Orchestrate one snapshot, one selected identity, one objective, one gap, and the empty registry coherently |
+| E10-006 | Expose baseline, objective, gap, bounds, empty phases/steps, and stable limitations; expose no action route |
+| E10-007 | Present a bilingual accessible gap report and evidence limitations rather than an actionable next phase |
+| E10-008 | Replace the planned actionable fixture with positive-gap and unknown-opportunity fixtures that prove no step is fabricated |
+
+The detailed replacement states, limits, fixtures, and hash plan are normative
+in the recorded evidence and architecture documents above. A non-empty
+opportunity registry requires a new evidence-gate version before implementation.
 
 ## Slice 1: Selected-companion snapshot
 
