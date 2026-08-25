@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using TaiWu.Application.CombatSkills;
 using TaiWu.Application.CompanionCandidates;
+using TaiWu.Application.CompanionDevelopment;
 using TaiWu.Domain.CompanionCandidates;
 using TaiWu.Domain.CompanionRoles;
 using TaiWu.Infrastructure.Catalogue;
@@ -122,6 +123,98 @@ public sealed class CompanionCandidateSnapshotIntegrationTests(
             warmWatch.Elapsed <= TimeSpan.FromSeconds(2),
             $"Warm candidate snapshot took {warmWatch.Elapsed.TotalSeconds:F3} seconds.");
         Assert.Equal(before, after);
+    }
+
+    [Fact]
+    public async Task Development_snapshot_is_reusable_repeatable_bounded_and_read_only()
+    {
+        var savePath = RequireSavePath();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["SaveGames:DefaultSaveFilePath"] = savePath
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddTaiwuInfrastructure();
+        using var provider = services.BuildServiceProvider();
+        var guardedPaths = new[]
+            {
+                savePath,
+                Path.Combine(AppContext.BaseDirectory, "GameData.dll"),
+                Path.Combine(AppContext.BaseDirectory, "GameData.Shared.dll")
+            }
+            .Concat(TaiwuGameTextResolver.CompanionDisplayLanguagePaths(savePath))
+            .Select(Path.GetFullPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        Assert.All(guardedPaths, path => Assert.True(File.Exists(path)));
+        var before = await CaptureAsync(guardedPaths);
+        var reader = provider.GetRequiredService<ICompanionCandidateSnapshotReader>();
+
+        var coldWatch = Stopwatch.StartNew();
+        var candidateRead = await reader.ReadAsync(
+            CompanionCandidateSnapshotReadRequest.Current,
+            TestContext.Current.CancellationToken);
+        coldWatch.Stop();
+        var candidateSnapshot = Assert.IsType<CompanionCandidateSnapshot>(
+            candidateRead.Snapshot);
+        Assert.NotEmpty(candidateSnapshot.Profiles);
+        var selected = candidateSnapshot.Profiles[0].Identity;
+        var request = new CompanionDevelopmentSnapshotRequest(selected);
+
+        var reuseWatch = Stopwatch.StartNew();
+        var reused = new BuildCompanionDevelopmentSnapshot().Execute(
+            candidateRead,
+            request,
+            TestContext.Current.CancellationToken);
+        reuseWatch.Stop();
+        var workflow = new ReadCompanionDevelopmentSnapshot(reader);
+        var warmWatch = Stopwatch.StartNew();
+        var first = await workflow.ExecuteAsync(
+            request,
+            TestContext.Current.CancellationToken);
+        warmWatch.Stop();
+        var second = await workflow.ExecuteAsync(
+            request,
+            TestContext.Current.CancellationToken);
+        var after = await CaptureAsync(guardedPaths);
+
+        Assert.True(
+            reused.Status is CompanionDevelopmentSnapshotReadStatus.Complete
+                or CompanionDevelopmentSnapshotReadStatus.Partial);
+        Assert.Equal(reused.Status, first.Status);
+        Assert.Equal(first.Status, second.Status);
+        var reusedSnapshot = Assert.IsType<CompanionDevelopmentSnapshot>(
+            reused.Snapshot);
+        var firstSnapshot = Assert.IsType<CompanionDevelopmentSnapshot>(
+            first.Snapshot);
+        var secondSnapshot = Assert.IsType<CompanionDevelopmentSnapshot>(
+            second.Snapshot);
+        Assert.Same(candidateSnapshot.Profiles[0], reusedSnapshot.SelectedProfile);
+        Assert.Equal(5, firstSnapshot.CandidateSourceFacts.Length);
+        Assert.Equal(103, firstSnapshot.CurrentFacts.Length);
+        Assert.Equal(reusedSnapshot.Fingerprint, firstSnapshot.Fingerprint);
+        Assert.Equal(firstSnapshot.Fingerprint, secondSnapshot.Fingerprint);
+        Assert.Equal(before, after);
+        Assert.True(
+            coldWatch.Elapsed <= TimeSpan.FromSeconds(30),
+            $"Cold selected-companion source read took {coldWatch.Elapsed.TotalSeconds:F3} seconds.");
+        Assert.True(
+            warmWatch.Elapsed <= TimeSpan.FromSeconds(2),
+            $"Warm development snapshot took {warmWatch.Elapsed.TotalSeconds:F3} seconds.");
+        output.WriteLine(
+            "E10-001 selected snapshot: status={0}; sourceFacts={1}; "
+            + "currentFacts={2}; coldMs={3:F0}; reuseMs={4:F0}; "
+            + "warmMs={5:F0}; guardedFiles={6}.",
+            first.Status,
+            firstSnapshot.CandidateSourceFacts.Length,
+            firstSnapshot.CurrentFacts.Length,
+            coldWatch.Elapsed.TotalMilliseconds,
+            reuseWatch.Elapsed.TotalMilliseconds,
+            warmWatch.Elapsed.TotalMilliseconds,
+            guardedPaths.Length);
     }
 
     [Fact]

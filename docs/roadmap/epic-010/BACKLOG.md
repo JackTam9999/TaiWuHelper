@@ -168,7 +168,7 @@ opportunity registry requires a new evidence-gate version before implementation.
 
 ### E10-001 — Read one immutable development baseline
 
-**Status:** Planned
+**Status:** Completed
 
 **Priority:** P0
 
@@ -183,36 +183,39 @@ guarded source changes during the read.
 
 #### Acceptance criteria
 
-- [ ] The request identifies one selected character through a stable identity
+- [x] The request identifies one selected character through a stable identity
       already authorized by Epic 6 or Epic 7; display text is not identity.
-- [ ] One read returns source versions, source fingerprint, capture time,
+- [x] One read returns source versions, source fingerprint, capture time,
       candidate-source identity, current capability facts, provenance,
       omissions, warnings, and conflicts.
-- [ ] Existing candidate facts are reused or projected rather than duplicated
+- [x] Existing candidate facts are reused or projected rather than duplicated
       with different availability semantics.
-- [ ] New current facts appear only when E10-000 authorizes their source and
+- [x] New current facts appear only when E10-000 authorizes their source and
       interpretation for the exact version.
-- [ ] Saved-base, live-modified, derived, observed, verified-rule, and unknown
+- [x] Saved-base, live-modified, derived, observed, verified-rule, and unknown
       facts remain distinguishable.
-- [ ] Missing fields remain unavailable and do not become zero or confirmed
+- [x] Missing fields remain unavailable and do not become zero or confirmed
       absence.
-- [ ] Character, candidate-source, save revision, GameData version, catalogue
+- [x] Character, candidate-source, save revision, GameData version, catalogue
       version, and rule version remain coherent in one semantic identity.
-- [ ] Cancellation can stop before the first source read and between bounded
+- [x] Cancellation can stop before the first source read and between bounded
       batches.
-- [ ] A source change during the read discards the whole snapshot and does not
+- [x] A source change during the read discards the whole snapshot and does not
       return a mixed revision.
-- [ ] Mapping excludes machine paths, raw archive objects, proprietary payloads,
+- [x] Mapping excludes machine paths, raw archive objects, proprietary payloads,
       and unnecessary source content.
-- [ ] Unit tests cover canonical ordering, immutability, validation, missing
+- [x] Unit tests cover canonical ordering, immutability, validation, missing
       fields, conflicts, cancellation, and source-change discard.
-- [ ] Guarded integration tests prove one batched read, deterministic repetition,
+- [x] Guarded integration tests prove one batched read, deterministic repetition,
       bounded performance, and unchanged source hashes.
 
 #### Evidence
 
-- Planned architecture note for the selected-companion development snapshot.
-- Planned source-mapping and guarded-integration tests.
+- Recorded: `docs/architecture/COMPANION-DEVELOPMENT-SNAPSHOT.md`.
+- Recorded: `tests/TaiWu.Application.UnitTests/CompanionDevelopment/CompanionDevelopmentSnapshotTests.cs`.
+- Recorded: `tests/TaiWu.Architecture.Tests/CompanionDevelopmentSnapshotSafetyTests.cs`.
+- Recorded guarded current-source scenario in
+  `tests/TaiWu.Infrastructure.IntegrationTests/CompanionCandidateSnapshotIntegrationTests.cs`.
 
 ## Slice 2: Objective and gap Domain
 
