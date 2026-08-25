@@ -221,7 +221,7 @@ guarded source changes during the read.
 
 ### E10-002 — Model development objectives, baselines, gaps, and conflicts
 
-**Status:** Planned
+**Status:** Completed
 
 **Priority:** P0
 
@@ -234,37 +234,41 @@ versioned development objective without assuming the target is reachable.
 
 #### Acceptance criteria
 
-- [ ] A development objective has stable identity, semantic version, supported
+- [x] A development objective has stable identity, semantic version, supported
       source versions, target capabilities, hard prerequisites, optional
       preferences, evidence, and limitations.
-- [ ] A baseline references one selected-companion snapshot identity and copies
+- [x] A baseline references one selected-companion snapshot identity and copies
       only the typed facts required by the Domain.
-- [ ] A capability target distinguishes exact, minimum, range, categorical, and
+- [x] A capability target distinguishes exact, minimum, range, categorical, and
       unsupported target semantics where evidence requires them.
-- [ ] A gap distinguishes satisfied, positive gap, unavailable current fact,
+- [x] A gap distinguishes satisfied, positive gap, unavailable current fact,
       conflicting current fact, unsupported target, and non-comparable states.
-- [ ] Gap arithmetic uses locale-independent numeric semantics and never treats
+- [x] Gap arithmetic uses locale-independent numeric semantics and never treats
       unavailable values as zero.
-- [ ] Hard prerequisites remain separate from scored or ordered development
+- [x] Hard prerequisites remain separate from scored or ordered development
       preferences.
-- [ ] Multiple objectives can expose conflicts in capability, resource, phase,
+- [x] Multiple objectives can expose conflicts in capability, resource, phase,
       or priority without merging their scores.
-- [ ] Current, target, gap, conflict, evidence, limitation, and source-version
+- [x] Current, target, gap, conflict, evidence, limitation, and source-version
       ordering is canonical and deterministic.
-- [ ] Fingerprints include every semantic decision and exclude localized labels,
+- [x] Fingerprints include every semantic decision and exclude localized labels,
       capture time, elapsed time, and machine paths.
-- [ ] Invalid enum values, duplicate identities, incoherent versions,
+- [x] Invalid enum values, duplicate identities, incoherent versions,
       contradictory targets, empty required evidence, and invalid ranges are
       rejected.
-- [ ] Domain contracts depend on no Application, Infrastructure, API, GameData,
+- [x] Domain contracts depend on no Application, Infrastructure, API, GameData,
       filesystem, process, network, or presentation type.
-- [ ] Tests cover validation, canonical ordering, fingerprints, unknown versus
+- [x] Tests cover validation, canonical ordering, fingerprints, unknown versus
       absence, conflict behavior, objective comparison, and bilingual-label
       independence.
 
 #### Evidence
 
-- Planned Domain architecture document and contract tests.
+- Recorded: `docs/architecture/COMPANION-DEVELOPMENT-OBJECTIVE-GAP-DOMAIN.md`.
+- Recorded: `tests/TaiWu.Domain.UnitTests/CompanionDevelopment/CompanionDevelopmentObjectiveTests.cs`.
+- Recorded: `tests/TaiWu.Domain.UnitTests/CompanionDevelopment/CompanionDevelopmentBaselineAndGapTests.cs`.
+- Recorded: `tests/TaiWu.Domain.UnitTests/CompanionDevelopment/CompanionDevelopmentObjectiveComparisonTests.cs`.
+- Recorded: `tests/TaiWu.Architecture.Tests/CompanionDevelopmentDomainSafetyTests.cs`.
 
 ## Slice 3: Verified opportunity registry
 
