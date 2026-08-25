@@ -378,7 +378,7 @@ opportunities with concise reasons.
 
 ### E10-005 — Orchestrate one coherent development-planning request
 
-**Status:** Planned
+**Status:** Completed
 
 **Priority:** P1
 
@@ -392,36 +392,38 @@ the plan, and returns typed diagnostics without cross-revision work.
 
 #### Acceptance criteria
 
-- [ ] One request binds selected character identity, approved candidate source,
+- [x] One request binds selected character identity, approved candidate source,
       objective identity/version, bounds, and optional comparison objective.
-- [ ] Exactly one immutable selected-companion snapshot is read or reused per
+- [x] Exactly one immutable selected-companion snapshot is read or reused per
       execution.
-- [ ] Objective and opportunity registries resolve only after the snapshot
+- [x] Objective and opportunity registries resolve only after the snapshot
       source version is known.
-- [ ] Baseline, gaps, opportunities, phases, alternatives, conflicts, coverage,
+- [x] Baseline, gaps, opportunities, phases, alternatives, conflicts, coverage,
       and result identity share coherent versions and fingerprints.
-- [ ] Unsupported objective, unsupported source version, stale registry,
+- [x] Unsupported objective, unsupported source version, stale registry,
       changed revision, invalid request, source failure, evidence-incomplete,
       bounded, and cancellation results are typed.
-- [ ] Cancellation propagates before reading and through opportunity evaluation
+- [x] Cancellation propagates before reading and through opportunity evaluation
       and planning.
-- [ ] A downstream diagnostic failure cannot overwrite an already established
+- [x] A downstream diagnostic failure cannot overwrite an already established
       authoritative plan result.
-- [ ] No workflow stores the selected companion, plan, preference, observation,
+- [x] No workflow stores the selected companion, plan, preference, observation,
       or outcome.
-- [ ] No machine path, raw source payload, proprietary content, exception text,
+- [x] No machine path, raw source payload, proprietary content, exception text,
       or mutable source type reaches the result.
-- [ ] Work counts disclose snapshot reads, rule resolutions, gap evaluations,
+- [x] Work counts disclose snapshot reads, rule resolutions, gap evaluations,
       opportunity evaluations, searches, and selections.
-- [ ] Repeated execution over the same snapshot and request produces stable
+- [x] Repeated execution over the same snapshot and request produces stable
       semantic output.
-- [ ] Application tests cover every result state, one-read coherence, version
+- [x] Application tests cover every result state, one-read coherence, version
       selection, observation replacement if authorized, bounds, cancellation,
       and repeatability.
 
 #### Evidence
 
-- Planned Application architecture document and workflow tests.
+- Recorded: `docs/architecture/COMPANION-DEVELOPMENT-APPLICATION-WORKFLOW.md`.
+- Recorded workflow tests: `tests/TaiWu.Application.UnitTests/CompanionDevelopment/PlanCompanionDevelopmentTests.cs`.
+- Recorded safety coverage: `tests/TaiWu.Architecture.Tests/CompanionDevelopmentPlanningSafetyTests.cs`.
 
 ## Slice 6: API
 
