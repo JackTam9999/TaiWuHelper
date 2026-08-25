@@ -6,6 +6,21 @@ namespace TaiWu.Architecture.Tests;
 
 public sealed class CompanionDevelopmentDomainSafetyTests
 {
+    private static readonly string[] ForbiddenOpportunityTokens =
+    [
+        "File.Write",
+        "File.Open",
+        "Directory.",
+        "Process.",
+        "HttpClient",
+        "Socket",
+        "System.Reflection",
+        "DllImport",
+        "SendInput",
+        "GameData.",
+        ".Save("
+    ];
+
     [Fact]
     public void Companion_development_domain_has_no_outward_dependency_or_mutation_surface()
     {
@@ -49,6 +64,32 @@ public sealed class CompanionDevelopmentDomainSafetyTests
                 || type == typeof(Stream)
                 || type == typeof(System.Diagnostics.Process)
                 || type == typeof(System.Net.Http.HttpClient));
+    }
+
+    [Fact]
+    public void Production_opportunity_registry_is_empty_typed_and_non_interfering()
+    {
+        var root = FindRepositoryRoot();
+        var directory = Path.Combine(
+            root,
+            "src",
+            "TaiWu.Domain",
+            "CompanionDevelopment");
+        var source = string.Join(
+            Environment.NewLine,
+            Directory.GetFiles(directory, "*.cs", SearchOption.TopDirectoryOnly)
+                .Select(File.ReadAllText));
+        var registrySource = File.ReadAllText(Path.Combine(
+            directory,
+            "CompanionDevelopmentOpportunityRegistry.cs"));
+
+        Assert.Contains("opportunities: []", registrySource);
+        Assert.Contains("candidateLimit: 0", registrySource);
+        Assert.Contains("NoAuthorizedOpportunity", registrySource);
+        Assert.Contains("OpportunityUnsupported", registrySource);
+        Assert.DoesNotContain(
+            ForbiddenOpportunityTokens,
+            token => source.Contains(token, StringComparison.Ordinal));
     }
 
     private static IEnumerable<Type> PublicSignatureTypes(Type type)
@@ -95,5 +136,21 @@ public sealed class CompanionDevelopmentDomainSafetyTests
         }
 
         return Nullable.GetUnderlyingType(type) ?? type;
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
+             directory is not null;
+             directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "TaiWu.slnx")))
+            {
+                return directory.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException(
+            "Could not locate the repository root containing TaiWu.slnx.");
     }
 }

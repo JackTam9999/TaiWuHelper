@@ -274,7 +274,7 @@ versioned development objective without assuming the target is reachable.
 
 ### E10-003 — Register versioned development opportunities and requirements
 
-**Status:** Planned
+**Status:** Completed
 
 **Priority:** P0
 
@@ -288,36 +288,39 @@ The implemented kinds are restricted to those authorized by E10-000.
 
 #### Acceptance criteria
 
-- [ ] Every opportunity has stable identity, semantic version, supported source
+- [x] Every opportunity has stable identity, semantic version, supported source
       versions, verified contribution, requirement rules, evidence, and a
       limitation.
-- [ ] Opportunity kinds not authorized by E10-000 are absent from the production
+- [x] Opportunity kinds not authorized by E10-000 are absent from the production
       registry or resolve to an explicit unsupported result.
-- [ ] Requirements distinguish ownership, eligibility, access, relationship,
+- [x] Requirements distinguish ownership, eligibility, access, relationship,
       books/pages, resources, equipment, qualification, current state, manual
       confirmation, future prerequisite, and unsupported mechanics only where
       the evidence authorizes those concepts.
-- [ ] Evaluation distinguishes satisfied, unsatisfied, unknown, conflicting,
+- [x] Evaluation distinguishes satisfied, unsatisfied, unknown, conflicting,
       unsupported, and future-prerequisite states.
-- [ ] A known opportunity definition does not imply current availability for a
+- [x] A known opportunity definition does not imply current availability for a
       selected companion.
-- [ ] A verified contribution does not imply target reachability or successful
+- [x] A verified contribution does not imply target reachability or successful
       execution beyond the evidence boundary.
-- [ ] Opportunity evidence resolves from the immutable snapshot version; no API
+- [x] Opportunity evidence resolves from the immutable snapshot version; no API
       default or localized label selects the registry.
-- [ ] Duplicate, ambiguous, cross-version, raw-text-only, or evidence-free
+- [x] Duplicate, ambiguous, cross-version, raw-text-only, or evidence-free
       opportunities are rejected.
-- [ ] Candidate enumeration is bounded, canonical, deterministic, cancellable,
+- [x] Candidate enumeration is bounded, canonical, deterministic, cancellable,
       and explicit about omissions.
-- [ ] Tests cover each authorized opportunity and every gate state, plus
+- [x] Tests cover each authorized opportunity and every gate state, plus
       unsupported kinds, stale versions, conflicting evidence, ordering, and
       fingerprint stability.
-- [ ] Architecture tests forbid runtime inspection, game commands, input,
+- [x] Architecture tests forbid runtime inspection, game commands, input,
       mutation, persistence, and raw GameData leakage.
 
 #### Evidence
 
-- Planned verified opportunity registry document and sanitized fixtures.
+- Recorded: `docs/architecture/COMPANION-DEVELOPMENT-OPPORTUNITY-REGISTRY.md`.
+- Recorded sanitized fixtures: `tests/TaiWu.Domain.UnitTests/CompanionDevelopment/CompanionDevelopmentOpportunityTests.cs`.
+- Recorded production registry tests: `tests/TaiWu.Domain.UnitTests/CompanionDevelopment/CompanionDevelopmentOpportunityRegistryTests.cs`.
+- Recorded safety coverage: `tests/TaiWu.Architecture.Tests/CompanionDevelopmentDomainSafetyTests.cs`.
 
 ## Slice 4: Phased development planner
 

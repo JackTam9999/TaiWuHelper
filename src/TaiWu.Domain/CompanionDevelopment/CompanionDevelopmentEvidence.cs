@@ -68,7 +68,15 @@ public enum CompanionDevelopmentLimitationKind
     CurrentEvidenceUnavailable = 4,
     CurrentEvidenceStale = 5,
     CurrentEvidenceConflicting = 6,
-    NonComparableTarget = 7
+    NonComparableTarget = 7,
+    RegistryVersionUnsupported = 8,
+    OpportunityUnsupported = 9,
+    RequirementUnsatisfied = 10,
+    RequirementUnknown = 11,
+    RequirementConflicting = 12,
+    RequirementUnsupported = 13,
+    FuturePrerequisite = 14,
+    CandidateBoundReached = 15
 }
 
 public sealed record CompanionDevelopmentLimitation
