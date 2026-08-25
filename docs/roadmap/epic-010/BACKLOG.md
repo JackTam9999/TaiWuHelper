@@ -429,7 +429,7 @@ the plan, and returns typed diagnostics without cross-revision work.
 
 ### E10-006 — Expose typed read-only development-planning contracts
 
-**Status:** Planned
+**Status:** Completed
 
 **Priority:** P1
 
@@ -442,32 +442,39 @@ validation, named enums, bilingual reason keys, and loopback-only read semantics
 
 #### Acceptance criteria
 
-- [ ] The request carries stable character, candidate-source, objective, bounds,
+- [x] The request carries stable character, candidate-source, objective, bounds,
       and optional comparison-objective values without accepting a filesystem
       path, raw save payload, screenshot, upload, or command.
-- [ ] The response maps baseline summary, objective, gaps, readiness,
+- [x] The response maps baseline summary, objective, gaps, readiness,
       opportunities, phases, steps, alternatives, conflicts, evidence,
       limitations, bounds, coverage, work counts, and fingerprints.
-- [ ] API contracts are owned by the API layer and do not serialize Domain,
+- [x] API contracts are owned by the API layer and do not serialize Domain,
       Application source, Infrastructure, GameData, or filesystem types.
-- [ ] JSON enums use named tokens and reject numeric values.
-- [ ] Invalid input returns safe stable problem codes without leaking internal
+- [x] JSON enums use named tokens and reject numeric values.
+- [x] Invalid input returns safe stable problem codes without leaking internal
       limits, paths, exception text, or source details.
-- [ ] Unsupported version/objective, changed revision, source failure,
+- [x] Unsupported version/objective, changed revision, source failure,
       evidence-incomplete, bounded, and cancelled outcomes map distinctly.
-- [ ] Missing evidence and confirmed absence remain different typed and
+- [x] Missing evidence and confirmed absence remain different typed and
       localized states.
-- [ ] Repeated identical semantic input serializes byte-stably apart from
+- [x] Repeated identical semantic input serializes byte-stably apart from
       explicitly excluded timing fields.
-- [ ] Existing companion-finder contracts remain compatible.
-- [ ] No route or request can recruit, train, teach, equip, move, assign,
+- [x] Existing companion-finder contracts remain compatible.
+- [x] No route or request can recruit, train, teach, equip, move, assign,
       persist, control, or modify anything.
-- [ ] Controller and contract tests cover successful, partial, empty,
+- [x] Controller and contract tests cover successful, partial, empty,
       unsupported, invalid, bounded, cancelled, and safe-failure output.
 
 #### Evidence
 
-- Planned API contract document and public JSON fixtures.
+- Recorded: `docs/architecture/COMPANION-DEVELOPMENT-API.md`.
+- Recorded public request and problem fixtures:
+  `docs/scenarios/evidence/E10-006-companion-development-request.json` and
+  `docs/scenarios/evidence/E10-006-companion-development-invalid-problem.json`.
+- Recorded controller and contract coverage:
+  `tests/TaiWu.API.UnitTests/Controllers/CompanionDevelopmentControllerTests.cs`.
+- Recorded architecture safety:
+  `tests/TaiWu.Architecture.Tests/CompanionDevelopmentApiSafetyTests.cs`.
 
 ## Slice 7: Core UI
 

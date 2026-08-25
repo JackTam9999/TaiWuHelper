@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using TaiWu.Application.CombatRecommendations;
 using TaiWu.Application.CombatSkills;
 using TaiWu.Application.CompanionCandidates;
+using TaiWu.Application.CompanionDevelopment;
 using TaiWu.Application.RegionStories;
 using TaiWu.Application.SaveGames;
 using TaiWu.Application.TargetObservations;
@@ -45,6 +46,12 @@ builder.Services.AddScoped<
     ResolveTargetSkillSelection>();
 builder.Services.AddScoped<IFindTargets, FindTargets>();
 builder.Services.AddScoped<IFindCompanionCandidates, FindCompanionCandidates>();
+builder.Services.AddScoped<
+    IReadCompanionDevelopmentSnapshot,
+    ReadCompanionDevelopmentSnapshot>();
+builder.Services.AddScoped<
+    IPlanCompanionDevelopment,
+    PlanCompanionDevelopment>();
 builder.Services.AddSingleton<BuildVillageWorkforce>();
 builder.Services.AddScoped<IFindVillageWorkforce, FindVillageWorkforce>();
 builder.Services.AddScoped<TaiwuLanguageState>();

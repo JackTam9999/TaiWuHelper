@@ -1,0 +1,7 @@
+{
+  "type": "urn:taiwu-helper:companion-development:companion-development-request-invalid",
+  "title": "Companion development planning result",
+  "status": 400,
+  "detail": "The companion-development planning request is invalid.",
+  "code": "COMPANION_DEVELOPMENT_REQUEST_INVALID"
+}

@@ -1,0 +1,22 @@
+{
+  "characterId": 9,
+  "candidateSourceIdentity": "COMPANION_CANDIDATE_SOURCE_UNION",
+  "candidateSourceVersion": "1",
+  "objectiveIdentity": "MARTIAL_BASE_APTITUDE_TARGET",
+  "objectiveVersion": "1",
+  "disciplineDomain": "Martial",
+  "disciplineType": 0,
+  "minimumValue": 50,
+  "registryIdentity": "COMPANION_DEVELOPMENT_OPPORTUNITIES",
+  "registryVersion": "1",
+  "bounds": {
+    "maximumOpportunityEvaluations": 0,
+    "maximumPhases": 0,
+    "maximumSteps": 0,
+    "maximumExploredCombinations": 0,
+    "maximumRetainedAlternatives": 0,
+    "maximumElapsedMilliseconds": 2000
+  },
+  "comparisonObjective": null,
+  "language": "English"
+}
