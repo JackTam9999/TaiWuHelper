@@ -76,7 +76,12 @@ public enum CompanionDevelopmentLimitationKind
     RequirementConflicting = 12,
     RequirementUnsupported = 13,
     FuturePrerequisite = 14,
-    CandidateBoundReached = 15
+    CandidateBoundReached = 15,
+    PlanCancelled = 16,
+    PlanBounded = 17,
+    PlanBlocked = 18,
+    ManualConfirmationRequired = 19,
+    PlanUnavailable = 20
 }
 
 public sealed record CompanionDevelopmentLimitation

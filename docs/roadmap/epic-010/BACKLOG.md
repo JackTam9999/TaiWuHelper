@@ -326,7 +326,7 @@ The implemented kinds are restricted to those authorized by E10-000.
 
 ### E10-004 — Build a deterministic bounded phased plan
 
-**Status:** Planned
+**Status:** Completed
 
 **Priority:** P0
 
@@ -341,36 +341,38 @@ opportunities with concise reasons.
 
 #### Acceptance criteria
 
-- [ ] The planner evaluates hard requirements before preference, score,
+- [x] The planner evaluates hard requirements before preference, score,
       contribution, change count, or presentation order.
-- [ ] A target gap alone never generates a step without an admitted verified
+- [x] A target gap alone never generates a step without an admitted verified
       opportunity.
-- [ ] The plan distinguishes already satisfied, plan available, manual
+- [x] The plan distinguishes already satisfied, plan available, manual
       confirmation required, evidence incomplete, blocked, unsupported,
       conflict, bounded, and cancelled outcomes.
-- [ ] The next phase contains only currently verified or explicitly manually
+- [x] The next phase contains only currently verified or explicitly manually
       confirmable steps.
-- [ ] A later phase names every prerequisite and re-read checkpoint; it is not
+- [x] A later phase names every prerequisite and re-read checkpoint; it is not
       reported as currently executable.
-- [ ] Step explanations identify the target gap, verified contribution, hard
+- [x] Step explanations identify the target gap, verified contribution, hard
       requirements, decisive evidence, limitation, and expected checkpoint.
-- [ ] Alternatives remain objective-local and explain why they rank below the
+- [x] Alternatives remain objective-local and explain why they rank below the
       selected step without claiming global optimality after truncation.
-- [ ] Multiple-objective comparison exposes incompatible priorities and shared
+- [x] Multiple-objective comparison exposes incompatible priorities and shared
       unknowns without synthesizing one universal plan.
-- [ ] Numeric limits cover opportunities, phases, steps, explored combinations,
+- [x] Numeric limits cover opportunities, phases, steps, explored combinations,
       retained alternatives, elapsed time, and cancellation.
-- [ ] Search coverage and every reached bound are included in the result.
-- [ ] Canonical ordering and tie-breaks use semantic stable keys only.
-- [ ] Stable repeated input produces identical selected phases, alternatives,
+- [x] Search coverage and every reached bound are included in the result.
+- [x] Canonical ordering and tie-breaks use semantic stable keys only.
+- [x] Stable repeated input produces identical selected phases, alternatives,
       reasons, coverage, and semantic fingerprint apart from explicitly
       excluded elapsed fields.
-- [ ] Tests cover satisfied, actionable, manual, unknown, blocked, unsupported,
+- [x] Tests cover satisfied, actionable, manual, unknown, blocked, unsupported,
       conflict, bounded, cancellation, stale version, and repeatability cases.
 
 #### Evidence
 
-- Planned phased-planner architecture document and golden Domain scenarios.
+- Recorded: `docs/architecture/COMPANION-DEVELOPMENT-GAP-ONLY-PLAN.md`.
+- Recorded golden Domain scenarios: `tests/TaiWu.Domain.UnitTests/CompanionDevelopment/CompanionDevelopmentPlannerTests.cs`.
+- Recorded safety coverage: `tests/TaiWu.Architecture.Tests/CompanionDevelopmentDomainSafetyTests.cs`.
 
 ## Slice 5: Application orchestration
 

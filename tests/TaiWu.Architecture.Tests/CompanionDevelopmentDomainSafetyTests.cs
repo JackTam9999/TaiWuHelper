@@ -92,6 +92,39 @@ public sealed class CompanionDevelopmentDomainSafetyTests
             token => source.Contains(token, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void Gap_only_planner_cannot_create_an_actionable_phase()
+    {
+        var root = FindRepositoryRoot();
+        var planner = File.ReadAllText(Path.Combine(
+            root,
+            "src",
+            "TaiWu.Domain",
+            "CompanionDevelopment",
+            "CompanionDevelopmentPlanner.cs"));
+        var hardGateIndex = planner.IndexOf(
+            "var gateOutcome = GateOutcome(evaluation)",
+            StringComparison.Ordinal);
+        var contributionSelectionIndex = planner.IndexOf(
+            "var candidates = Enumerate(",
+            StringComparison.Ordinal);
+
+        Assert.True(hardGateIndex >= 0);
+        Assert.True(contributionSelectionIndex > hardGateIndex);
+        Assert.DoesNotContain(
+            "CompanionDevelopmentPlanOutcome.PlanAvailable",
+            planner);
+        Assert.DoesNotContain("NumericValue", planner);
+        Assert.DoesNotContain("CategoricalValueIdentity", planner);
+        Assert.DoesNotContain("Score", planner);
+        Assert.Contains("phaseCount: 0", planner);
+        Assert.Contains("stepCount: 0", planner);
+        Assert.Contains("exploredCombinationCount: 0", planner);
+        Assert.Contains("retainedAlternativeCount: 0", planner);
+        Assert.Contains("phases: []", planner);
+        Assert.Contains("alternatives: []", planner);
+    }
+
     private static IEnumerable<Type> PublicSignatureTypes(Type type)
     {
         yield return type;
