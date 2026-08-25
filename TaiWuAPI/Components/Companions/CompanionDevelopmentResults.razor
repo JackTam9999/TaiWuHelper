@@ -1,0 +1,373 @@
+@using Microsoft.JSInterop
+@using TaiWuAPI.Presentation
+@inject IJSRuntime JS
+
+<article id="companion-development-result"
+         class="development-result-shell"
+         aria-labelledby="companion-development-result-heading"
+         aria-disabled="@IsPrevious.ToString().ToLowerInvariant()"
+         inert="@IsPrevious">
+    @if (IsPrevious)
+    {
+        <div class="development-previous-notice" role="status">
+            <strong>@Text(CompanionDevelopmentUiTextKey.PreviousResult)</strong>
+            <span>@Text(CompanionDevelopmentUiTextKey.PreviousResultMessage)</span>
+        </div>
+    }
+
+    <header class="development-result-heading">
+        <div>
+            <p class="eyebrow">@Text(CompanionDevelopmentUiTextKey.Result)</p>
+            <h2 id="companion-development-result-heading" tabindex="-1">
+                @Model.OutcomeLabel
+            </h2>
+            <p>@Model.OutcomeExplanation</p>
+        </div>
+        <div class="development-result-actions no-print">
+            <button type="button"
+                    class="secondary-button"
+                    @onclick="CopyAsync"
+                    disabled="@IsPrevious">
+                @Text(CompanionDevelopmentUiTextKey.CopyResult)
+            </button>
+            <button type="button"
+                    class="secondary-button"
+                    @onclick="PrintAsync"
+                    disabled="@IsPrevious">
+                @Text(CompanionDevelopmentUiTextKey.PrintResult)
+            </button>
+            <span class="visually-hidden" role="status" aria-live="polite">
+                @(_copied ? Text(CompanionDevelopmentUiTextKey.Copied) : string.Empty)
+            </span>
+        </div>
+    </header>
+
+    <dl class="development-result-meta">
+        <div>
+            <dt>@Text(CompanionDevelopmentUiTextKey.Candidate)</dt>
+            <dd>@Model.CandidateName</dd>
+        </div>
+        <div>
+            <dt>@Text(CompanionDevelopmentUiTextKey.Objective)</dt>
+            <dd>@Model.ObjectiveLabel</dd>
+        </div>
+        <div>
+            <dt>@Text(CompanionDevelopmentUiTextKey.Discipline)</dt>
+            <dd>@Model.DisciplineName</dd>
+        </div>
+        <div>
+            <dt>@Text(CompanionDevelopmentUiTextKey.Evidence)</dt>
+            <dd>@Model.SnapshotLabel</dd>
+        </div>
+    </dl>
+
+    @if (Model.IsPartial)
+    {
+        <p class="development-critical-note" role="note">
+            @Text(CompanionDevelopmentUiTextKey.EvidenceIncompleteMessage)
+        </p>
+    }
+
+    @for (var gapIndex = 0; gapIndex < Model.Gaps.Count; gapIndex++)
+    {
+        var gap = Model.Gaps[gapIndex];
+        var gapHeadingId = $"development-gap-heading-{gapIndex}";
+        <section class="development-gap-section"
+                 aria-labelledby="@gapHeadingId">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">@Text(CompanionDevelopmentUiTextKey.Gap)</p>
+                    <h3 id="@gapHeadingId">@gap.CapabilityLabel</h3>
+                </div>
+                <span class="development-state">@gap.GapStateLabel</span>
+            </div>
+            <div class="development-gap-grid">
+                <div class="development-value-card current">
+                    <span>@Text(CompanionDevelopmentUiTextKey.Current)</span>
+                    <strong>@gap.CurrentLabel</strong>
+                    <small>@gap.CurrentStateLabel</small>
+                </div>
+                <div class="development-value-card target">
+                    <span>@Text(CompanionDevelopmentUiTextKey.TargetValue)</span>
+                    <strong>@gap.TargetLabel</strong>
+                    <small>@Model.DisciplineName</small>
+                </div>
+                <div class="development-value-card gap">
+                    <span>@Text(CompanionDevelopmentUiTextKey.Gap)</span>
+                    <strong>@gap.GapLabel</strong>
+                    <small>@gap.GapStateLabel</small>
+                </div>
+            </div>
+            <p class="development-gap-explanation">@gap.Explanation</p>
+            @if (gap.Limitations.Count > 0)
+            {
+                <div class="development-critical-note" role="note">
+                    <strong>@Text(CompanionDevelopmentUiTextKey.Limitations)</strong>
+                    <ul>
+                        @foreach (var limitation in gap.Limitations)
+                        {
+                            <li>@limitation</li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (gap.Evidence.Count > 0)
+            {
+                <details class="development-disclosure">
+                    <summary>@Text(CompanionDevelopmentUiTextKey.Evidence)</summary>
+                    <ul>
+                        @foreach (var item in gap.Evidence)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </section>
+    }
+
+    <section class="development-phase-region"
+             aria-labelledby="development-next-phase-heading">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">@Text(CompanionDevelopmentUiTextKey.Steps)</p>
+                <h3 id="development-next-phase-heading">
+                    @Text(CompanionDevelopmentUiTextKey.NextPhase)
+                </h3>
+            </div>
+        </div>
+        @if (NextPhase is null)
+        {
+            <div class="development-empty-plan" role="note">
+                <strong>@Text(CompanionDevelopmentUiTextKey.NoVerifiedPhases)</strong>
+                <p>@Text(CompanionDevelopmentUiTextKey.NoVerifiedPhasesMessage)</p>
+            </div>
+        }
+        else
+        {
+            @Phase(NextPhase)
+        }
+    </section>
+
+    @if (LaterPhases.Count > 0)
+    {
+        <section class="development-later-phases"
+                 aria-labelledby="development-later-phases-heading">
+            <h3 id="development-later-phases-heading">
+                @Text(CompanionDevelopmentUiTextKey.LaterPhases)
+            </h3>
+            @foreach (var phase in LaterPhases)
+            {
+                @Phase(phase)
+            }
+        </section>
+    }
+
+    <div class="development-detail-grid">
+        <details class="development-disclosure" open="@(Model.Alternatives.Count > 0)">
+            <summary>@Text(CompanionDevelopmentUiTextKey.Alternatives)</summary>
+            @if (Model.Alternatives.Count == 0)
+            {
+                <p>@Text(CompanionDevelopmentUiTextKey.NoAlternatives)</p>
+            }
+            else
+            {
+                @foreach (var alternative in Model.Alternatives)
+                {
+                    <article class="development-detail-item">
+                        <strong>@alternative.Label</strong>
+                        <p>@alternative.OpportunityLabel · @alternative.AffectedGap</p>
+                        <p>@alternative.Explanation</p>
+                    </article>
+                }
+            }
+        </details>
+
+        <details class="development-disclosure">
+            <summary>@Text(CompanionDevelopmentUiTextKey.UnresolvedOpportunities)</summary>
+            @if (Model.Opportunities.Count == 0)
+            {
+                <p>@Text(CompanionDevelopmentUiTextKey.NoOpportunities)</p>
+            }
+            else
+            {
+                @foreach (var opportunity in Model.Opportunities)
+                {
+                    <article class="development-detail-item">
+                        <strong>@opportunity.Label</strong>
+                        <p>@opportunity.Contribution · @opportunity.StateLabel</p>
+                        <ul>
+                            @foreach (var requirement in opportunity.Requirements)
+                            {
+                                <li>@requirement</li>
+                            }
+                        </ul>
+                    </article>
+                }
+            }
+        </details>
+
+        <details class="development-disclosure" open="@(Model.Conflicts.Count > 0)">
+            <summary>@Text(CompanionDevelopmentUiTextKey.Conflicts)</summary>
+            @if (Model.Conflicts.Count == 0)
+            {
+                <p>@Text(CompanionDevelopmentUiTextKey.NoConflicts)</p>
+            }
+            else
+            {
+                @foreach (var conflict in Model.Conflicts)
+                {
+                    <article class="development-detail-item">
+                        <strong>@conflict.Label</strong>
+                        <p>@conflict.Explanation</p>
+                        <ul>
+                            @foreach (var limitation in conflict.Limitations)
+                            {
+                                <li>@limitation</li>
+                            }
+                        </ul>
+                    </article>
+                }
+            }
+        </details>
+    </div>
+
+    <section class="development-evidence-region"
+             aria-labelledby="development-evidence-heading">
+        <h3 id="development-evidence-heading">
+            @Text(CompanionDevelopmentUiTextKey.PlanningEvidence)
+        </h3>
+        <div class="development-evidence-columns">
+            <div>
+                <h4>@Text(CompanionDevelopmentUiTextKey.Evidence)</h4>
+                <ul>
+                    @foreach (var item in Model.Evidence)
+                    {
+                        <li>@item</li>
+                    }
+                </ul>
+            </div>
+            <div>
+                <h4>@Text(CompanionDevelopmentUiTextKey.Limitations)</h4>
+                <ul>
+                    @foreach (var item in Model.Limitations)
+                    {
+                        <li>@item</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <details class="development-disclosure development-bounds">
+        <summary>@Text(CompanionDevelopmentUiTextKey.SearchBounds)</summary>
+        <dl>
+            <div><dt>@Text(CompanionDevelopmentUiTextKey.UnresolvedOpportunities)</dt><dd>@Model.Bounds.OpportunityLimit</dd></div>
+            <div><dt>@Text(CompanionDevelopmentUiTextKey.NextPhase)</dt><dd>@Model.Bounds.PhaseLimit</dd></div>
+            <div><dt>@Text(CompanionDevelopmentUiTextKey.Steps)</dt><dd>@Model.Bounds.StepLimit</dd></div>
+            <div><dt>@Text(CompanionDevelopmentUiTextKey.Combinations)</dt><dd>@Model.Bounds.CombinationLimit</dd></div>
+            <div><dt>@Text(CompanionDevelopmentUiTextKey.Alternatives)</dt><dd>@Model.Bounds.AlternativeLimit</dd></div>
+            <div><dt>@Text(CompanionDevelopmentUiTextKey.Time)</dt><dd>@Model.Bounds.ElapsedLimit</dd></div>
+        </dl>
+        <p>@Model.Bounds.Coverage</p>
+        <p><strong>@Model.Bounds.Terminator</strong></p>
+    </details>
+
+    @if (Model.Diagnostics.Count > 0)
+    {
+        <details class="development-disclosure">
+            <summary>@Text(CompanionDevelopmentUiTextKey.Diagnostics)</summary>
+            <ul>
+                @foreach (var item in Model.Diagnostics)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        </details>
+    }
+</article>
+
+@code {
+    private bool _copied;
+
+    [Parameter, EditorRequired]
+    public CompanionDevelopmentResultViewModel Model { get; set; } = default!;
+
+    [Parameter]
+    public bool IsPrevious { get; set; }
+
+    [CascadingParameter]
+    public TaiwuLanguage Language { get; set; } = TaiwuLanguage.English;
+
+    private CompanionDevelopmentPhaseViewModel? NextPhase =>
+        Model.Phases.FirstOrDefault(item => item.IsNext);
+
+    private IReadOnlyList<CompanionDevelopmentPhaseViewModel> LaterPhases =>
+        [.. Model.Phases.Where(item => !item.IsNext)];
+
+    private RenderFragment Phase(CompanionDevelopmentPhaseViewModel phase) =>
+        @<article class="development-phase-card">
+            <header>
+                <div>
+                    <strong>@phase.Label</strong>
+                    <span>@(phase.IsCurrentlyExecutable
+                        ? Text(CompanionDevelopmentUiTextKey.ExecutableNow)
+                        : Text(CompanionDevelopmentUiTextKey.Conditional))</span>
+                </div>
+            </header>
+            @if (phase.Prerequisites.Count > 0)
+            {
+                <div>
+                    <h4>@Text(CompanionDevelopmentUiTextKey.Prerequisites)</h4>
+                    <ul>
+                        @foreach (var prerequisite in phase.Prerequisites)
+                        {
+                            <li>@prerequisite</li>
+                        }
+                    </ul>
+                </div>
+            }
+            <div class="development-step-list">
+                @foreach (var step in phase.Steps)
+                {
+                    <article class="development-step-card">
+                        <h4>@step.Label</h4>
+                        <p><strong>@step.OpportunityLabel</strong></p>
+                        <dl>
+                            <div><dt>@Text(CompanionDevelopmentUiTextKey.Contribution)</dt><dd>@step.Contribution</dd></div>
+                            <div><dt>@Text(CompanionDevelopmentUiTextKey.AffectedGap)</dt><dd>@step.AffectedGap</dd></div>
+                            <div><dt>@Text(CompanionDevelopmentUiTextKey.RefreshCheckpoint)</dt><dd>@step.ExpectedCheckpoint</dd></div>
+                        </dl>
+                        <h5>@Text(CompanionDevelopmentUiTextKey.Prerequisites)</h5>
+                        <ul>
+                            @foreach (var prerequisite in step.Prerequisites)
+                            {
+                                <li>@prerequisite</li>
+                            }
+                        </ul>
+                        <p class="development-critical-note">@step.Limitation</p>
+                    </article>
+                }
+            </div>
+            <p class="development-checkpoint">
+                <strong>@Text(CompanionDevelopmentUiTextKey.RefreshCheckpoint):</strong>
+                @phase.RefreshCheckpoint
+            </p>
+        </article>;
+
+    private async Task CopyAsync()
+    {
+        await JS.InvokeVoidAsync(
+            "taiwuHelper.copyElementText",
+            "companion-development-result");
+        _copied = true;
+    }
+
+    private async Task PrintAsync()
+    {
+        await JS.InvokeVoidAsync("taiwuHelper.printPage");
+    }
+
+    private string Text(CompanionDevelopmentUiTextKey key) =>
+        CompanionDevelopmentUiText.Get(Language, key);
+}

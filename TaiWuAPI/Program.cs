@@ -16,7 +16,8 @@ using TaiWuAPI.Localization;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.ConfigureKestrel(
-    options => options.ListenLocalhost(5056));
+    options => options.ListenLocalhost(
+        builder.Configuration.GetValue<int?>("TaiWuApiPort") ?? 5056));
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services

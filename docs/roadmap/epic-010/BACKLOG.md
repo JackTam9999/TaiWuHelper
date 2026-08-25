@@ -480,7 +480,7 @@ validation, named enums, bilingual reason keys, and loopback-only read semantics
 
 ### E10-007 — Present one bilingual accessible development plan
 
-**Status:** Planned
+**Status:** Complete
 
 **Priority:** P1
 
@@ -495,42 +495,54 @@ evidence, and refresh checkpoints.
 
 #### Acceptance criteria
 
-- [ ] The page selects one approved companion identity and one objective before
+- [x] The page selects one approved companion identity and one objective before
       calculation.
-- [ ] One primary result immediately states already satisfied, plan available,
+- [x] One primary result immediately states already satisfied, plan available,
       manual confirmation required, evidence incomplete, blocked, unsupported,
       conflict, bounded, or cancelled status.
-- [ ] Current, target, and gap values are visually and semantically distinct.
-- [ ] The next phase is separated from conditional later phases and names its
+- [x] Current, target, and gap values are visually and semantically distinct.
+- [x] The next phase is separated from conditional later phases and names its
       manual checks and refresh checkpoint.
-- [ ] Every step exposes its verified contribution, prerequisites, evidence,
+- [x] Every step exposes its verified contribution, prerequisites, evidence,
       limitation, and affected gap without relying on hover text.
-- [ ] Rejected or unresolved opportunities remain available through concise
+- [x] Rejected or unresolved opportunities remain available through concise
       native disclosures without competing with the primary plan.
-- [ ] Multiple-objective conflicts are explicit and never presented as one
+- [x] Multiple-objective conflicts are explicit and never presented as one
       universal score.
-- [ ] Succession-readiness displays its bounded formula and cannot be labelled
+- [x] Succession-readiness displays its bounded formula and cannot be labelled
       remaining lifespan, inheritance eligibility, or future potential.
-- [ ] English and Traditional Chinese expose the same facts, order, states,
+- [x] English and Traditional Chinese expose the same facts, order, states,
       actions, evidence, and limitations without raw enum tokens.
-- [ ] Keyboard order, focus recovery, polite live announcements, native
+- [x] Keyboard order, focus recovery, polite live announcements, native
       disclosure, reduced motion, and visible focus meet existing guidelines.
-- [ ] Wide, 959-pixel container, and 390-pixel viewport layouts use one semantic
+- [x] Wide, 959-pixel container, and 390-pixel viewport layouts use one semantic
       DOM without horizontal dependence.
-- [ ] Copy and print retain the objective, gaps, phases, steps, alternatives,
+- [x] Copy and print retain the objective, gaps, phases, steps, alternatives,
       conflicts, evidence, limitations, bounds, and refresh checkpoints.
-- [ ] Loading, empty, stale, changed-revision, validation, source-failure,
+- [x] Loading, empty, stale, changed-revision, validation, source-failure,
       unsupported, evidence-incomplete, bounded, and cancellation states are
       readable and actionable.
-- [ ] No button or wording implies that the helper can train, teach, equip,
+- [x] No button or wording implies that the helper can train, teach, equip,
       recruit, assign, or apply the plan.
-- [ ] Component, rendering, localization, accessibility, architecture, and real
+- [x] Component, rendering, localization, accessibility, architecture, and real
       browser tests cover the full state matrix in both languages.
 
 #### Evidence
 
-- Planned UI architecture note, rendering tests, and bilingual wide/narrow
-  browser verification.
+- Recorded presentation contract:
+  `docs/architecture/COMPANION-DEVELOPMENT-PRESENTATION.md`.
+- Recorded bilingual live browser review:
+  `docs/reviews/E10-007-companion-development-ui.md`.
+- Recorded mapper and rendering coverage:
+  `tests/TaiWu.API.UnitTests/Presentation/CompanionDevelopmentViewModelMapperTests.cs`
+  and `CompanionDevelopmentRenderingTests.cs`.
+- Recorded architecture safety:
+  `tests/TaiWu.Architecture.Tests/CompanionDevelopmentPresentationSafetyTests.cs`.
+- Release verification passed 504 API/Presentation tests and 132 architecture
+  tests; live 959-pixel and 390-pixel document widths matched their content
+  viewports in English and Traditional Chinese.
+- The complete Release solution build passed with zero warnings and zero
+  errors.
 
 ## Slice 8: Verification and completion
 

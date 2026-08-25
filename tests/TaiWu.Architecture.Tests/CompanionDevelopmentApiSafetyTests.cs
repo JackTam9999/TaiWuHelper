@@ -104,7 +104,9 @@ public sealed class CompanionDevelopmentApiSafetyTests
             "TaiWuAPI",
             "Program.cs");
 
-        Assert.Contains("ListenLocalhost(5056)", program);
+        Assert.Contains("ListenLocalhost(", program);
+        Assert.Contains("TaiWuApiPort", program);
+        Assert.Contains("?? 5056", program);
         Assert.Contains("IReadCompanionDevelopmentSnapshot", program);
         Assert.Contains("ReadCompanionDevelopmentSnapshot", program);
         Assert.Contains("IPlanCompanionDevelopment", program);

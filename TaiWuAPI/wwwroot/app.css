@@ -6061,6 +6061,28 @@ select {
         padding-inline: 24px;
     }
 
+    .app-header {
+        flex-wrap: wrap;
+        gap: 9px;
+        padding-block: 10px;
+    }
+
+    .primary-navigation {
+        order: 3;
+        width: 100%;
+        margin: 0;
+        padding-top: 7px;
+        border-top: 1px solid var(--line);
+    }
+
+    .primary-navigation a {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-inline: 6px;
+        overflow-wrap: anywhere;
+        text-align: center;
+    }
+
     .hero,
     .story-hero,
     .atlas-hero,
@@ -6138,6 +6160,8 @@ select {
     }
 
     .primary-navigation {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         order: 3;
         width: 100%;
         margin: 0;
@@ -6146,8 +6170,10 @@ select {
     }
 
     .primary-navigation a {
-        flex: 1 1 0;
+        display: grid;
         min-width: 0;
+        min-height: 42px;
+        place-items: center;
         padding-inline: 6px;
         text-align: center;
         overflow-wrap: anywhere;
@@ -7891,6 +7917,401 @@ select {
     }
 }
 
+.development-hero,
+.development-controls,
+.development-result-region {
+    width: min(959px, calc(100% - 2rem));
+    margin-inline: auto;
+}
+
+.development-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(16rem, 0.8fr);
+    gap: 1.25rem;
+    align-items: end;
+    padding: 2.2rem 0 1.35rem;
+}
+
+.development-hero h1 {
+    margin: 0.2rem 0 0.6rem;
+    font-size: clamp(2.1rem, 5vw, 4rem);
+    line-height: 0.98;
+}
+
+.development-controls,
+.development-result-shell {
+    border: 1px solid rgba(204, 170, 99, 0.22);
+    border-radius: 1.2rem;
+    background: rgba(20, 26, 29, 0.92);
+    box-shadow: 0 1.3rem 3rem rgba(0, 0, 0, 0.18);
+}
+
+.development-controls {
+    padding: 1.25rem;
+    margin-bottom: 1.35rem;
+}
+
+.development-control-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.development-control-grid label {
+    display: grid;
+    gap: 0.45rem;
+    min-width: 0;
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.development-control-grid select,
+.development-control-grid input {
+    width: 100%;
+    min-height: 3rem;
+    border: 1px solid rgba(204, 170, 99, 0.32);
+    border-radius: 0.75rem;
+    padding: 0.7rem 0.8rem;
+    color: var(--text);
+    background: rgba(8, 13, 15, 0.9);
+}
+
+.development-control-grid small,
+.development-submit-row small {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.development-submit-row {
+    display: flex;
+    gap: 0.9rem;
+    align-items: center;
+    margin-top: 1rem;
+}
+
+.development-succession-boundary {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 1.1rem;
+    border-left: 3px solid var(--accent);
+    padding: 0.75rem 0.95rem;
+    color: var(--muted);
+    background: rgba(204, 170, 99, 0.08);
+}
+
+.development-succession-boundary strong {
+    color: var(--text);
+}
+
+.development-empty-options {
+    margin: 1rem 0 0;
+    padding: 0.9rem;
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.development-result-region {
+    margin-bottom: 3rem;
+}
+
+.development-result-shell {
+    display: grid;
+    gap: 1.2rem;
+    padding: 1.3rem;
+}
+
+.development-previous-notice,
+.development-critical-note,
+.development-empty-plan {
+    border: 1px solid rgba(224, 158, 88, 0.38);
+    border-radius: 0.8rem;
+    padding: 0.85rem 1rem;
+    color: #f4dec2;
+    background: rgba(145, 83, 34, 0.16);
+}
+
+.development-previous-notice {
+    display: grid;
+    gap: 0.2rem;
+}
+
+.development-result-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.development-result-heading h2 {
+    margin: 0.25rem 0 0.45rem;
+    font-size: clamp(1.7rem, 3vw, 2.45rem);
+}
+
+.development-result-heading p {
+    max-width: 65ch;
+    margin: 0;
+    color: var(--muted);
+}
+
+.development-result-actions {
+    display: flex;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.development-result-meta,
+.development-gap-grid,
+.development-evidence-columns,
+.development-bounds dl {
+    display: grid;
+    gap: 0.7rem;
+    margin: 0;
+}
+
+.development-result-meta {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.development-result-meta > div,
+.development-bounds dl > div {
+    min-width: 0;
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.development-result-meta dt,
+.development-bounds dt,
+.development-step-card dt {
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.development-result-meta dd,
+.development-bounds dd,
+.development-step-card dd {
+    margin: 0.25rem 0 0;
+}
+
+.development-gap-section,
+.development-phase-region,
+.development-later-phases,
+.development-evidence-region {
+    border-top: 1px solid rgba(204, 170, 99, 0.18);
+    padding-top: 1.15rem;
+}
+
+.development-state {
+    border-radius: 999px;
+    padding: 0.45rem 0.7rem;
+    color: #f2d69a;
+    background: rgba(204, 170, 99, 0.14);
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+.development-gap-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 0.8rem;
+}
+
+.development-value-card {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.9rem;
+    padding: 1rem;
+}
+
+.development-value-card.current {
+    background: rgba(94, 142, 151, 0.13);
+}
+
+.development-value-card.target {
+    background: rgba(111, 142, 94, 0.13);
+}
+
+.development-value-card.gap {
+    background: rgba(173, 105, 62, 0.15);
+}
+
+.development-value-card > span,
+.development-value-card > small {
+    color: var(--muted);
+}
+
+.development-value-card > strong {
+    font-size: clamp(1.15rem, 2vw, 1.5rem);
+}
+
+.development-gap-explanation {
+    max-width: 72ch;
+    margin: 0.9rem 0;
+    color: var(--muted);
+}
+
+.development-critical-note ul,
+.development-disclosure ul,
+.development-evidence-region ul,
+.development-phase-card ul {
+    margin-bottom: 0;
+    padding-left: 1.25rem;
+}
+
+.development-phase-card,
+.development-step-card,
+.development-detail-item {
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 0.9rem;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.development-phase-card {
+    display: grid;
+    gap: 1rem;
+    padding: 1rem;
+}
+
+.development-phase-card > header > div {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.development-phase-card > header span,
+.development-checkpoint {
+    color: var(--muted);
+}
+
+.development-step-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+}
+
+.development-step-card {
+    padding: 0.9rem;
+}
+
+.development-step-card h4,
+.development-step-card h5,
+.development-step-card p {
+    margin-top: 0;
+}
+
+.development-step-card dl {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.development-step-card dl > div {
+    display: grid;
+    grid-template-columns: minmax(8rem, 0.45fr) minmax(0, 1fr);
+    gap: 0.6rem;
+}
+
+.development-detail-grid,
+.development-evidence-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+}
+
+.development-detail-grid .development-disclosure:first-child {
+    grid-column: 1 / -1;
+}
+
+.development-disclosure {
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 0.8rem;
+    padding: 0.75rem 0.9rem;
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.development-disclosure summary {
+    cursor: pointer;
+    color: var(--text);
+    font-weight: 800;
+}
+
+.development-detail-item {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+}
+
+.development-evidence-columns {
+    margin-top: 0.7rem;
+}
+
+.development-evidence-columns > div {
+    border-radius: 0.8rem;
+    padding: 0.8rem;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.development-evidence-columns h4 {
+    margin: 0;
+}
+
+.development-bounds dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 0.75rem;
+}
+
+@media (max-width: 959px) {
+    .development-hero {
+        grid-template-columns: 1fr;
+    }
+
+    .development-result-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 620px) {
+    .development-hero,
+    .development-controls,
+    .development-result-region {
+        width: min(100% - 1rem, 959px);
+    }
+
+    .development-control-grid,
+    .development-result-meta,
+    .development-gap-grid,
+    .development-step-list,
+    .development-detail-grid,
+    .development-evidence-columns,
+    .development-bounds dl {
+        grid-template-columns: 1fr;
+    }
+
+    .development-detail-grid .development-disclosure:first-child {
+        grid-column: auto;
+    }
+
+    .development-submit-row,
+    .development-result-heading,
+    .development-phase-card > header > div {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .development-result-actions {
+        justify-content: flex-start;
+    }
+
+    .development-step-card dl > div {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -8009,5 +8430,54 @@ select {
     .manual-checklist,
     .battle-plan {
         page-break-after: auto;
+    }
+
+    .development-hero,
+    .development-controls,
+    .no-print {
+        display: none !important;
+    }
+
+    .development-result-region,
+    .development-result-shell {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        padding: 0;
+        color: #111;
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .development-gap-section,
+    .development-phase-card,
+    .development-step-card,
+    .development-detail-item,
+    .development-disclosure,
+    .development-evidence-columns > div,
+    .development-value-card,
+    .development-result-meta > div,
+    .development-bounds dl > div {
+        break-inside: avoid;
+        border-color: #bbb;
+        color: #111;
+        background: #fff;
+    }
+
+    .development-disclosure:not([open]) > :not(summary) {
+        display: block !important;
+    }
+
+    .development-disclosure summary,
+    .development-result-heading p,
+    .development-gap-explanation,
+    .development-value-card > span,
+    .development-value-card > small,
+    .development-result-meta dt,
+    .development-bounds dt,
+    .development-step-card dt,
+    .development-phase-card > header span,
+    .development-checkpoint {
+        color: #333;
     }
 }

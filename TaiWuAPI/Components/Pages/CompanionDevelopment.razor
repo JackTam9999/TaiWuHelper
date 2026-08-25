@@ -1,0 +1,498 @@
+@page "/companion-development"
+@implements IAsyncDisposable
+@using Microsoft.JSInterop
+@using TaiWu.Application.CompanionCandidates
+@using TaiWu.Application.CompanionDevelopment
+@using TaiWu.Domain.CompanionCandidates
+@using TaiWu.Domain.CompanionDevelopment
+@using TaiWuAPI.Presentation
+@inject IFindCompanionCandidates FindCandidates
+@inject ICompanionDisciplineDisplaySource DisciplineDisplaySource
+@inject IPlanCompanionDevelopment PlanDevelopment
+@inject IJSRuntime JS
+@inject ILogger<CompanionDevelopment> Logger
+
+<PageTitle>TaiWu Helper · @Text(CompanionDevelopmentUiTextKey.PageTitle)</PageTitle>
+
+<section class="development-hero">
+    <div>
+        <p class="eyebrow">@Text(CompanionDevelopmentUiTextKey.Eyebrow)</p>
+        <h1>@Text(CompanionDevelopmentUiTextKey.PageTitle)</h1>
+        <p class="hero-copy">@Text(CompanionDevelopmentUiTextKey.HeroCopy)</p>
+    </div>
+    <div class="boundary-card" role="note">
+        <strong>@Text(CompanionDevelopmentUiTextKey.InformationOnly)</strong>
+        <span>@Text(CompanionDevelopmentUiTextKey.InformationNotice)</span>
+    </div>
+</section>
+
+<section class="development-controls"
+         aria-labelledby="development-controls-heading"
+         aria-busy="@(_optionsBusy || _planningBusy).ToString().ToLowerInvariant()">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">@Text(CompanionDevelopmentUiTextKey.Objective)</p>
+            <h2 id="development-controls-heading">
+                @Text(CompanionDevelopmentUiTextKey.SelectionHeading)
+            </h2>
+        </div>
+        @if (_optionsBusy || _planningBusy)
+        {
+            <span class="working-status" role="status">
+                @Text(_planningBusy
+                    ? CompanionDevelopmentUiTextKey.Calculating
+                    : CompanionDevelopmentUiTextKey.LoadingOptions)
+            </span>
+        }
+    </div>
+
+    @if (_optionsNotice is not null)
+    {
+        <section class="message-card page-state problem-state"
+                 role="alert">
+            <div>
+                <strong>@_optionsNotice.Title</strong>
+                <p>@_optionsNotice.Message</p>
+            </div>
+            @if (_optionsNotice.CanRetry)
+            {
+                <button type="button"
+                        class="secondary-button"
+                        @onclick="LoadOptionsAsync"
+                        disabled="@_optionsBusy">
+                    @Text(CompanionDevelopmentUiTextKey.Retry)
+                </button>
+            }
+        </section>
+    }
+    else if (!_optionsBusy && _candidateOptions.Count == 0)
+    {
+        <p class="development-empty-options" role="status">
+            @Text(CompanionDevelopmentUiTextKey.NoCandidates)
+        </p>
+    }
+
+    <div class="development-control-grid">
+        <label for="development-candidate-select">
+            <span>@Text(CompanionDevelopmentUiTextKey.Candidate)</span>
+            <select id="development-candidate-select"
+                    value="@_candidateKey"
+                    @onchange="SetCandidate"
+                    disabled="@ControlsDisabled">
+                <option value="">@Text(CompanionDevelopmentUiTextKey.ChooseCandidate)</option>
+                @for (var index = 0; index < _candidateOptions.Count; index++)
+                {
+                    var candidate = _candidateOptions[index];
+                    <option value="@CandidateKey(index)">
+                        @candidate.Name · @candidate.Context
+                    </option>
+                }
+            </select>
+        </label>
+
+        <label for="development-objective-select">
+            <span>@Text(CompanionDevelopmentUiTextKey.Objective)</span>
+            <select id="development-objective-select"
+                    value="@_objectiveKey"
+                    @onchange="SetObjective"
+                    disabled="@ControlsDisabled">
+                <option value="">@Text(CompanionDevelopmentUiTextKey.ChooseObjective)</option>
+                <option value="saved-base-martial-aptitude">
+                    @Text(CompanionDevelopmentUiTextKey.MartialBaseObjective)
+                </option>
+            </select>
+        </label>
+
+        <label for="development-discipline-select">
+            <span>@Text(CompanionDevelopmentUiTextKey.Discipline)</span>
+            <select id="development-discipline-select"
+                    value="@_disciplineKey"
+                    @onchange="SetDiscipline"
+                    disabled="@ControlsDisabled">
+                <option value="">@Text(CompanionDevelopmentUiTextKey.ChooseDiscipline)</option>
+                @for (var index = 0; index < _disciplineOptions.Count; index++)
+                {
+                    <option value="@DisciplineKey(index)">
+                        @_disciplineOptions[index].DisplayName
+                    </option>
+                }
+            </select>
+        </label>
+
+        <label for="development-target-value">
+            <span>@Text(CompanionDevelopmentUiTextKey.Target)</span>
+            <input id="development-target-value"
+                   type="number"
+                   min="-32768"
+                   max="32767"
+                   step="1"
+                   @bind="_targetValue"
+                   disabled="@ControlsDisabled" />
+            <small>@Text(CompanionDevelopmentUiTextKey.TargetHint)</small>
+        </label>
+    </div>
+
+    <div class="development-submit-row">
+        <button type="button"
+                class="primary-button"
+                @onclick="PlanAsync"
+                disabled="@(!CanPlan)">
+            @Text(_planningBusy
+                ? CompanionDevelopmentUiTextKey.Calculating
+                : CompanionDevelopmentUiTextKey.Calculate)
+        </button>
+        <small>@Text(CompanionDevelopmentUiTextKey.SelectionHint)</small>
+    </div>
+
+    <div class="development-succession-boundary" role="note">
+        <strong>@Text(CompanionDevelopmentUiTextKey.SuccessionBoundary)</strong>
+        <span>@Text(CompanionDevelopmentUiTextKey.SuccessionFormula)</span>
+    </div>
+</section>
+
+<section class="development-result-region"
+         aria-live="polite"
+         aria-busy="@_planningBusy.ToString().ToLowerInvariant()">
+    @if (_planningBusy)
+    {
+        <section class="message-card page-state" role="status">
+            <div>
+                <strong>@Text(CompanionDevelopmentUiTextKey.LoadingTitle)</strong>
+                <p>@Text(CompanionDevelopmentUiTextKey.LoadingMessage)</p>
+            </div>
+        </section>
+    }
+    else if (_planningNotice is not null)
+    {
+        <section id="companion-development-error-summary"
+                 class="message-card page-state problem-state"
+                 role="alert"
+                 tabindex="-1">
+            <div>
+                <strong>@_planningNotice.Title</strong>
+                <p>@_planningNotice.Message</p>
+            </div>
+            @if (_planningNotice.CanRetry && DraftValid)
+            {
+                <button type="button"
+                        class="secondary-button"
+                        @onclick="PlanAsync">
+                    @Text(CompanionDevelopmentUiTextKey.Retry)
+                </button>
+            }
+        </section>
+    }
+    else if (_model is not null)
+    {
+        <CompanionDevelopmentResults Model="_model"
+                                     IsPrevious="IsPreviousResult" />
+    }
+</section>
+
+@code {
+    private readonly List<CompanionDevelopmentCandidateOptionViewModel>
+        _candidateOptions = [];
+    private readonly List<CompanionDisciplineOptionViewModel>
+        _disciplineOptions = [];
+    private CompanionFinderResult? _finderResult;
+    private CompanionDisciplineDisplayResult? _disciplineDisplay;
+    private CompanionDevelopmentPlanningResult? _planningResult;
+    private CompanionDevelopmentResultViewModel? _model;
+    private CompanionDevelopmentNoticeViewModel? _optionsNotice;
+    private CompanionDevelopmentNoticeViewModel? _planningNotice;
+    private CancellationTokenSource? _requestCancellation;
+    private string _candidateKey = string.Empty;
+    private string _objectiveKey = "saved-base-martial-aptitude";
+    private string _disciplineKey = "martial-a";
+    private short _targetValue = 50;
+    private int? _submittedCharacterId;
+    private short? _submittedDisciplineType;
+    private short? _submittedTargetValue;
+    private bool _optionsBusy;
+    private bool _planningBusy;
+    private string? _pendingFocusId;
+    private TaiwuLanguage _mappedLanguage;
+
+    [CascadingParameter]
+    public TaiwuLanguage Language { get; set; } = TaiwuLanguage.English;
+
+    private bool ControlsDisabled => _optionsBusy || _planningBusy;
+
+    private CompanionDevelopmentCandidateOptionViewModel? SelectedCandidate =>
+        CandidateIndex(_candidateKey) is { } index
+            && index >= 0
+            && index < _candidateOptions.Count
+                ? _candidateOptions[index]
+                : null;
+
+    private CompanionDisciplineOptionViewModel? SelectedDiscipline =>
+        DisciplineIndex(_disciplineKey) is { } index
+            && index >= 0
+            && index < _disciplineOptions.Count
+                ? _disciplineOptions[index]
+                : null;
+
+    private bool DraftValid => SelectedCandidate is not null
+        && string.Equals(
+            _objectiveKey,
+            "saved-base-martial-aptitude",
+            StringComparison.Ordinal)
+        && SelectedDiscipline is not null;
+
+    private bool CanPlan => DraftValid && !ControlsDisabled;
+
+    private bool IsPreviousResult => _model is not null
+        && (SelectedCandidate?.CharacterId != _submittedCharacterId
+            || SelectedDiscipline?.Type != _submittedDisciplineType
+            || _targetValue != _submittedTargetValue);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOptionsAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_mappedLanguage != Language
+            && _finderResult is not null
+            && _disciplineDisplay is not null)
+        {
+            RemapOptions();
+            MapCurrentResult();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pendingFocusId is null)
+        {
+            return;
+        }
+
+        var focusId = _pendingFocusId;
+        _pendingFocusId = null;
+        try
+        {
+            await JS.InvokeVoidAsync("taiwuHelper.focusElement", focusId);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task LoadOptionsAsync()
+    {
+        _optionsBusy = true;
+        _optionsNotice = null;
+        try
+        {
+            _finderResult = await FindCandidates.ExecuteAsync(
+                new CompanionFinderRequest(
+                    "COMPREHENSIVE_BASE_CAPABILITY",
+                    "1",
+                    CandidateDisciplineDomain.Capability,
+                    0));
+            _disciplineDisplay = await DisciplineDisplaySource.ReadAsync();
+            if (!_finderResult.HasAuthoritativeResult
+                || _disciplineDisplay.Status
+                    == CompanionDisciplineDisplayStatus.Unavailable)
+            {
+                throw new InvalidOperationException(
+                    "Approved planning choices are unavailable.");
+            }
+
+            RemapOptions();
+            if (_candidateOptions.Count > 0
+                && string.IsNullOrWhiteSpace(_candidateKey))
+            {
+                _candidateKey = CandidateKey(0);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _optionsNotice = new CompanionDevelopmentNoticeViewModel(
+                Text(CompanionDevelopmentUiTextKey.CancelledTitle),
+                Text(CompanionDevelopmentUiTextKey.CancelledMessage),
+                CanRetry: true);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(
+                exception,
+                "Companion development options could not be read.");
+            _optionsNotice = new CompanionDevelopmentNoticeViewModel(
+                Text(CompanionDevelopmentUiTextKey.OptionsUnavailable),
+                Text(CompanionDevelopmentUiTextKey.OptionsUnavailableMessage),
+                CanRetry: true);
+        }
+        finally
+        {
+            _optionsBusy = false;
+        }
+    }
+
+    private void RemapOptions()
+    {
+        var selectedCharacterId = SelectedCandidate?.CharacterId;
+        var selectedDisciplineType = SelectedDiscipline?.Type;
+        var disciplines = CompanionFinderViewModelMapper.MapDisciplines(
+            _disciplineDisplay!,
+            Language);
+        var finder = CompanionFinderViewModelMapper.Map(
+            _finderResult!,
+            Language,
+            disciplineName: null,
+            disciplines);
+        _candidateOptions.Clear();
+        _candidateOptions.AddRange(
+            CompanionDevelopmentViewModelMapper.MapCandidates(finder));
+        _disciplineOptions.Clear();
+        _disciplineOptions.AddRange(disciplines.Where(item =>
+            item.Domain == CandidateDisciplineDomain.Martial
+            && item.NameAvailable));
+        _candidateKey = selectedCharacterId.HasValue
+            ? CandidateKey(_candidateOptions.FindIndex(item =>
+                item.CharacterId == selectedCharacterId.Value))
+            : _candidateOptions.Count > 0 ? CandidateKey(0) : string.Empty;
+        _disciplineKey = selectedDisciplineType.HasValue
+            ? DisciplineKey(_disciplineOptions.FindIndex(item =>
+                item.Type == selectedDisciplineType.Value))
+            : _disciplineOptions.Count > 0 ? DisciplineKey(0) : string.Empty;
+        _mappedLanguage = Language;
+    }
+
+    private async Task PlanAsync()
+    {
+        if (!CanPlan)
+        {
+            return;
+        }
+
+        var candidate = SelectedCandidate!;
+        var discipline = SelectedDiscipline!;
+        _requestCancellation?.Cancel();
+        _requestCancellation?.Dispose();
+        _requestCancellation = new CancellationTokenSource();
+        _planningBusy = true;
+        _planningNotice = null;
+        try
+        {
+            var result = await PlanDevelopment.ExecuteAsync(
+                CompanionDevelopmentPlanningRequest.CurrentGapOnly(
+                    new CandidateIdentity(candidate.CharacterId),
+                    new CandidateDisciplineIdentity(
+                        CandidateDisciplineDomain.Martial,
+                        discipline.Type),
+                    _targetValue),
+                _requestCancellation.Token);
+            if (result.Plan is null)
+            {
+                _planningResult = null;
+                _model = null;
+                _planningNotice = CompanionDevelopmentViewModelMapper
+                    .MapFailure(result.Status, Language);
+                _pendingFocusId = "companion-development-error-summary";
+            }
+            else
+            {
+                _planningResult = result;
+                _submittedCharacterId = candidate.CharacterId;
+                _submittedDisciplineType = discipline.Type;
+                _submittedTargetValue = _targetValue;
+                MapCurrentResult();
+                _pendingFocusId = "companion-development-result-heading";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _planningNotice = new CompanionDevelopmentNoticeViewModel(
+                Text(CompanionDevelopmentUiTextKey.CancelledTitle),
+                Text(CompanionDevelopmentUiTextKey.CancelledMessage),
+                CanRetry: true);
+            _pendingFocusId = "companion-development-error-summary";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Companion development planning failed safely.");
+            _planningNotice = new CompanionDevelopmentNoticeViewModel(
+                Text(CompanionDevelopmentUiTextKey.SourceFailureTitle),
+                Text(CompanionDevelopmentUiTextKey.SourceFailureMessage),
+                CanRetry: true);
+            _pendingFocusId = "companion-development-error-summary";
+        }
+        finally
+        {
+            _planningBusy = false;
+        }
+    }
+
+    private void MapCurrentResult()
+    {
+        if (_planningResult?.Plan is null
+            || !_submittedCharacterId.HasValue
+            || !_submittedDisciplineType.HasValue)
+        {
+            return;
+        }
+
+        var candidate = _candidateOptions.SingleOrDefault(item =>
+            item.CharacterId == _submittedCharacterId.Value);
+        var discipline = _disciplineOptions.SingleOrDefault(item =>
+            item.Type == _submittedDisciplineType.Value);
+        if (candidate is null || discipline is null)
+        {
+            _model = null;
+            _planningNotice = new CompanionDevelopmentNoticeViewModel(
+                Text(CompanionDevelopmentUiTextKey.CandidateMissingTitle),
+                Text(CompanionDevelopmentUiTextKey.CandidateMissingMessage),
+                CanRetry: true);
+            return;
+        }
+
+        _model = CompanionDevelopmentViewModelMapper.Map(
+            _planningResult,
+            Language,
+            candidate.Name,
+            discipline.DisplayName);
+        _mappedLanguage = Language;
+    }
+
+    private void SetCandidate(ChangeEventArgs args) =>
+        _candidateKey = args.Value?.ToString() ?? string.Empty;
+
+    private void SetObjective(ChangeEventArgs args) =>
+        _objectiveKey = args.Value?.ToString() ?? string.Empty;
+
+    private void SetDiscipline(ChangeEventArgs args) =>
+        _disciplineKey = args.Value?.ToString() ?? string.Empty;
+
+    private static string CandidateKey(int index) => index >= 0
+        ? $"candidate-{(char)('a' + index)}"
+        : string.Empty;
+
+    private static int? CandidateIndex(string key) =>
+        key.Length == "candidate-a".Length
+            && key.StartsWith("candidate-", StringComparison.Ordinal)
+            ? key[^1] - 'a'
+            : null;
+
+    private static string DisciplineKey(int index) => index >= 0
+        ? $"martial-{(char)('a' + index)}"
+        : string.Empty;
+
+    private static int? DisciplineIndex(string key) =>
+        key.Length == "martial-a".Length
+            && key.StartsWith("martial-", StringComparison.Ordinal)
+            ? key[^1] - 'a'
+            : null;
+
+    private string Text(CompanionDevelopmentUiTextKey key) =>
+        CompanionDevelopmentUiText.Get(Language, key);
+
+    public ValueTask DisposeAsync()
+    {
+        _requestCancellation?.Cancel();
+        _requestCancellation?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}
