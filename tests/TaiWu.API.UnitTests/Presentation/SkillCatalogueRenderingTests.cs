@@ -48,9 +48,10 @@ public sealed partial class SkillCatalogueRenderingTests
         Assert.Contains("data-faction-id=\"1\"", html);
         Assert.Contains("element-metal alignment-kind", html);
         Assert.Contains(
-            "aria-label=\"Shaolin Sect · Metal Qi · Benevolent\"",
+            "aria-label=\"Shaolin Sect · Metal Qi · Benevolent · All faction skills studied\"",
             decodedHtml);
-        Assert.Contains("S Shaolin Sect Metal Qi · Benevolent", text);
+        Assert.Contains("class=\"faction-study-complete-marker\">✓</span>", html);
+        Assert.Contains("S ✓ Shaolin Sect Metal Qi · Benevolent", text);
         Assert.DoesNotContain("id=\"atlas-faction\"", html);
         Assert.Contains("Category All categories", text);
         Assert.Contains("Grade All grades", text);
@@ -209,7 +210,7 @@ public sealed partial class SkillCatalogueRenderingTests
         var decodedHtml = WebUtility.HtmlDecode(html);
         var text = VisibleText(html);
 
-        Assert.Contains("少 少林派 金剛 · 仁善", text);
+        Assert.Contains("少 ✓ 少林派 金剛 · 仁善", text);
         Assert.Contains("取得狀態 不限 已取得 未取得", text);
         Assert.Contains("低品 0 1 2 3 4 5 6 7 8 高品", text);
         Assert.Contains(
@@ -220,8 +221,9 @@ public sealed partial class SkillCatalogueRenderingTests
             decodedHtml);
         Assert.Contains("element-metal alignment-kind", html);
         Assert.Contains(
-            "aria-label=\"少林派 · 金剛 · 仁善\"",
+            "aria-label=\"少林派 · 金剛 · 仁善 · 門派所有功法研讀完成\"",
             decodedHtml);
+        Assert.Contains("class=\"faction-study-complete-marker\">✓</span>", decodedHtml);
         Assert.DoesNotContain("Shaolin Sect", text);
         Assert.DoesNotContain("Metal Qi", text);
         Assert.DoesNotContain("Benevolent", text);
@@ -554,6 +556,7 @@ public sealed partial class SkillCatalogueRenderingTests
             "class=\"skill-atlas-card grade-5 status-unlearned\"",
             html);
         Assert.Contains("data-learned-state=\"not-learned\"", html);
+        Assert.DoesNotContain("faction-study-complete-marker", html);
         Assert.DoesNotContain("skill-card-status", html);
     }
 

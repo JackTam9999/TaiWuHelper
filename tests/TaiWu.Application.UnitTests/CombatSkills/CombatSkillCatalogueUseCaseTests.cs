@@ -971,6 +971,58 @@ public sealed class CombatSkillCatalogueUseCaseTests
     }
 
     [Fact]
+    public async Task Atlas_faction_completion_uses_every_unfiltered_skill()
+    {
+        var definitions = Definitions();
+        var incompleteAtlas = new ReadCharacterCombatSkillAtlas(
+            Source(Available(CurrentIdentity, definitions)),
+            CurrentRepository(definitions),
+            ProgressReader(
+            [
+                Progress(42, 1, studyComplete: true),
+                Progress(42, 2, studyComplete: true)
+            ]));
+
+        var filtered = await incompleteAtlas.ExecuteAsync(
+            new CharacterCombatSkillAtlasRequest(
+                42,
+                CatalogueLanguage.English,
+                progressFilter: new CharacterCombatSkillProgressFilter(
+                    studyComplete: true)),
+            CancellationToken);
+
+        Assert.Equal(2, filtered.Entries.Length);
+        var incomplete = Assert.Single(filtered.FactionStudySummaries);
+        Assert.Equal(1, incomplete.Faction.Value);
+        Assert.Equal(2, incomplete.CompletedSkillCount);
+        Assert.Equal(3, incomplete.TotalSkillCount);
+        Assert.False(incomplete.AllSkillsComplete);
+
+        var completeAtlas = new ReadCharacterCombatSkillAtlas(
+            Source(Available(CurrentIdentity, definitions)),
+            CurrentRepository(definitions),
+            ProgressReader(definitions
+                .Select(definition => Progress(
+                    42,
+                    definition.SkillId,
+                    studyComplete: true))
+                .ToArray()));
+
+        var noVisibleMatches = await completeAtlas.ExecuteAsync(
+            new CharacterCombatSkillAtlasRequest(
+                42,
+                CatalogueLanguage.English,
+                query: "does-not-match"),
+            CancellationToken);
+
+        Assert.Empty(noVisibleMatches.Entries);
+        var complete = Assert.Single(noVisibleMatches.FactionStudySummaries);
+        Assert.Equal(3, complete.CompletedSkillCount);
+        Assert.Equal(3, complete.TotalSkillCount);
+        Assert.True(complete.AllSkillsComplete);
+    }
+
+    [Fact]
     public async Task Atlas_filters_do_not_treat_unavailable_boolean_facts_as_false()
     {
         var definitions = Definitions();
@@ -1519,18 +1571,17 @@ public sealed class CombatSkillCatalogueUseCaseTests
                 progressSource);
         var details = studyComplete is null
             ? null
-            : new[]
-            {
-                new CombatSkillStudyDetailProgress(
-                    "outline-0",
-                    0,
+            : Enumerable.Range(0, 15)
+                .Select(index => new CombatSkillStudyDetailProgress(
+                    $"outline-{index}",
+                    index,
                     CombatSkillStudyDetailGroup.Outline,
                     CatalogueField<string>.Available(
-                        "Outline",
+                        $"Outline {index}",
                         new CatalogueSourceReference(
                             CatalogueSourceKind.EnglishLanguageResource,
                             "language-en:test",
-                            "LK_CombatSkill_First_Page_Type_0")),
+                            $"LK_CombatSkill_First_Page_Type_{index}")),
                     SkillProgressField<CombatSkillStudyState>.Available(
                         studyComplete.Value
                             ? CombatSkillStudyState.Read
@@ -1538,8 +1589,8 @@ public sealed class CombatSkillCatalogueUseCaseTests
                         progressSource),
                     SkillProgressField<bool>.Available(
                         activated,
-                        progressSource))
-            };
+                        progressSource)))
+                .ToArray();
         return new CharacterCombatSkillProgress(
             characterId,
             new SaveSnapshotIdentity(

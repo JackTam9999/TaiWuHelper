@@ -231,6 +231,10 @@
                                 disabled="@IsBusy">
                             <span class="faction-filter-emblem" aria-hidden="true">
                                 <span class="faction-filter-monogram">@FactionInitial(factionLabel)</span>
+                                @if (option.AllSkillsComplete)
+                                {
+                                    <span class="faction-study-complete-marker">✓</span>
+                                }
                             </span>
                             <span class="faction-filter-name">@factionLabel</span>
                             <span class="faction-filter-meta">@FactionProfileSummary(option)</span>
@@ -481,7 +485,6 @@
 
 @code {
     private const int PageSize = 60;
-    private const int CompleteStudyDetailCount = 15;
     private readonly AtlasFilters _filters = new();
     private CombatSkillCatalogueStatusResult? _catalogue;
     private CharacterCombatSkillAtlasResult? _atlas;
@@ -580,6 +583,8 @@
         var profiles = await FactionProfileSource.ReadAsync(cancellationToken);
         var profileByFaction = profiles.ToDictionary(
             profile => profile.Faction.Value);
+        var studyByFaction = (_atlas?.FactionStudySummaries ?? [])
+            .ToDictionary(summary => summary.Faction.Value);
         _factionOptions = definitions
             .Where(definition => definition.Faction.IsAvailable)
             .Select(definition => definition.Faction.Value.Value)
@@ -588,10 +593,12 @@
             .Select(factionId =>
             {
                 profileByFaction.TryGetValue(factionId, out var profile);
+                studyByFaction.TryGetValue(factionId, out var study);
                 return new FactionFilterOption(
                     factionId,
                     profile?.PrimaryElement,
-                    profile?.PrimaryAlignment);
+                    profile?.PrimaryAlignment,
+                    study?.AllSkillsComplete == true);
             })
             .ToArray();
     }
@@ -707,15 +714,7 @@
 
     private static int FullyStudiedCount(
         IEnumerable<CharacterCombatSkillAtlasEntry> entries) =>
-        entries.Count(entry => entry.Progress?.StudySummary is
-        {
-            TotalCount: CompleteStudyDetailCount,
-            ReadCount: CompleteStudyDetailCount,
-            NotReadCount: 0,
-            UnavailableCount: 0,
-            IsComplete.IsAvailable: true,
-            IsComplete.Value: true
-        });
+        entries.Count(entry => entry.IsStudyComplete);
 
     private string CategoryCountsDetails(
         int fullyStudied,
@@ -774,7 +773,9 @@
     }
 
     private string FactionOptionAriaLabel(FactionFilterOption option) =>
-        $"{FactionLabel(option.FactionId)} · {FactionProfileSummary(option)}";
+        option.AllSkillsComplete
+            ? $"{FactionLabel(option.FactionId)} · {FactionProfileSummary(option)} · {T("All faction skills studied")}"
+            : $"{FactionLabel(option.FactionId)} · {FactionProfileSummary(option)}";
 
     private string FactionProfileSummary(FactionFilterOption option) =>
         $"{(option.PrimaryElement is { } element ? ElementLabel(element) : T("Unavailable"))} · "
@@ -937,5 +938,6 @@
     private sealed record FactionFilterOption(
         int FactionId,
         CombatSkillElement? PrimaryElement,
-        CombatSkillFactionAlignment? PrimaryAlignment);
+        CombatSkillFactionAlignment? PrimaryAlignment,
+        bool AllSkillsComplete);
 }

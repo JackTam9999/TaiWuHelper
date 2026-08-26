@@ -399,6 +399,8 @@ public sealed record CharacterCombatSkillAtlasRequest
 
 public sealed record CharacterCombatSkillAtlasEntry
 {
+    private const int CompleteStudyDetailCount = 15;
+
     public CharacterCombatSkillAtlasEntry(
         int skillId,
         CharacterCombatSkillProgress? progress,
@@ -462,6 +464,16 @@ public sealed record CharacterCombatSkillAtlasEntry
 
     public SkillProgressField<int> CurrentEffectiveGridCost { get; }
 
+    public bool IsStudyComplete => Progress?.StudySummary is
+    {
+        TotalCount: CompleteStudyDetailCount,
+        ReadCount: CompleteStudyDetailCount,
+        NotReadCount: 0,
+        UnavailableCount: 0,
+        IsComplete.IsAvailable: true,
+        IsComplete.Value: true
+    };
+
     public ImmutableArray<CombatSkillQueryDiagnostic> Diagnostics { get; }
 
     public CombatSkillQueryIssue Issues
@@ -496,6 +508,38 @@ public sealed record CharacterCombatSkillAtlasEntry
     }
 }
 
+public sealed record CombatSkillFactionStudySummary
+{
+    public CombatSkillFactionStudySummary(
+        CombatSkillFactionId faction,
+        int completedSkillCount,
+        int totalSkillCount)
+    {
+        if (completedSkillCount < 0
+            || totalSkillCount < 1
+            || completedSkillCount > totalSkillCount)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(completedSkillCount),
+                completedSkillCount,
+                "Faction study counts must describe a non-empty valid set.");
+        }
+
+        Faction = faction;
+        CompletedSkillCount = completedSkillCount;
+        TotalSkillCount = totalSkillCount;
+    }
+
+    public CombatSkillFactionId Faction { get; }
+
+    public int CompletedSkillCount { get; }
+
+    public int TotalSkillCount { get; }
+
+    public bool AllSkillsComplete =>
+        CompletedSkillCount == TotalSkillCount;
+}
+
 public sealed record CharacterCombatSkillAtlasResult(
     CombatSkillCatalogueStatusResult Catalogue,
     CharacterProgressReadStatus ProgressStatus,
@@ -507,4 +551,11 @@ public sealed record CharacterCombatSkillAtlasResult(
     bool CandidateSetMayBeTruncated,
     CombatSkillQueryIssue Issues,
     ImmutableArray<CombatSkillQueryDiagnostic> Diagnostics,
-    ImmutableArray<CharacterCombatSkillAtlasEntry> Entries);
+    ImmutableArray<CharacterCombatSkillAtlasEntry> Entries)
+{
+    public ImmutableArray<CombatSkillFactionStudySummary> FactionStudySummaries
+    {
+        get;
+        init;
+    } = [];
+}

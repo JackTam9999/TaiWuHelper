@@ -156,6 +156,7 @@ public static class UiText
             ["Proficiency available"] = "造詣數值可用",
             ["Available"] = "可用",
             ["All details studied"] = "所有研讀細節完成",
+            ["All faction skills studied"] = "門派所有功法研讀完成",
             ["Study complete (15/15)"] = "已完成（15/15 研讀）",
             ["Complete"] = "已完成",
             ["Incomplete"] = "未完成",

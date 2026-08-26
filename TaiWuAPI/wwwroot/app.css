@@ -2764,6 +2764,27 @@ select {
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.52);
 }
 
+.faction-study-complete-marker {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    z-index: 2;
+    display: grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    border: 2px solid #9ee0cf;
+    border-radius: 50%;
+    color: #d8fff5;
+    background: #164c40;
+    box-shadow:
+        0 0 0 2px rgba(6, 18, 19, 0.92),
+        0 3px 8px rgba(0, 0, 0, 0.42);
+    font-size: 0.78rem;
+    font-weight: 900;
+    line-height: 1;
+}
+
 .faction-filter-name {
     display: -webkit-box;
     min-height: 1.18em;

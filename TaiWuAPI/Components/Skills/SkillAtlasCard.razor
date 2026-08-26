@@ -279,16 +279,7 @@
 
     private bool IsEquipped => IsTrue(Progress?.Equipped);
 
-    private bool StudyComplete =>
-        Progress?.StudySummary is
-        {
-            TotalCount: 15,
-            ReadCount: 15,
-            NotReadCount: 0,
-            UnavailableCount: 0,
-            IsComplete.IsAvailable: true,
-            IsComplete.Value: true
-        };
+    private bool StudyComplete => Entry.IsStudyComplete;
 
     private bool ShowUnavailableMarker =>
         !Entry.Learned.IsAvailable

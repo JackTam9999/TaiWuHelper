@@ -1547,6 +1547,9 @@ public sealed partial class ArchitectureBoundaryTests
         Assert.Contains("Candidate limit reached", atlasPage);
         Assert.Contains("class=\"atlas-faction-picker\"", atlasPage);
         Assert.Contains("data-faction-id", atlasPage);
+        Assert.Contains("FactionStudySummaries", atlasPage);
+        Assert.Contains("faction-study-complete-marker", atlasPage);
+        Assert.Contains("All faction skills studied", atlasPage);
         Assert.Contains("ICombatSkillFactionProfileSource", atlasPage);
         Assert.Contains("GroupBy(CategoryOf)", atlasPage);
         Assert.Contains("OrderBy(GradeOf)", atlasPage);
@@ -1695,6 +1698,7 @@ public sealed partial class ArchitectureBoundaryTests
         Assert.Contains("[data-practice-state=\"available\"]", style);
         Assert.Contains(".is-equipped .skill-card-name", style);
         Assert.Contains(".skill-study-complete-marker", style);
+        Assert.Contains(".faction-study-complete-marker", style);
 
         var checklist = File.ReadAllText(
             Path.Combine(

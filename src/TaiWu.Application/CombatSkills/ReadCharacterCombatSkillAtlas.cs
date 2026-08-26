@@ -108,7 +108,7 @@ public sealed class ReadCharacterCombatSkillAtlas(
             value => value.SkillId);
         var normalizedQuery = SearchCombatSkillDefinitions.NormalizeSearchText(
             request.Query);
-        var candidates = bySkillId.Keys
+        var allEntries = bySkillId.Keys
             .Concat(progressBySkillId.Keys)
             .Distinct()
             .Select(skillId =>
@@ -122,6 +122,17 @@ public sealed class ReadCharacterCombatSkillAtlas(
                     progress.Metadata!,
                     request.PreferredLanguage);
             })
+            .ToImmutableArray();
+        var factionStudySummaries = allEntries
+            .Where(entry => entry.Definition?.Faction.IsAvailable == true)
+            .GroupBy(entry => entry.Definition!.Faction.Value)
+            .OrderBy(group => group.Key.Value)
+            .Select(group => new CombatSkillFactionStudySummary(
+                group.Key,
+                group.Count(entry => entry.IsStudyComplete),
+                group.Count()))
+            .ToImmutableArray();
+        var candidates = allEntries
             .Where(entry => MatchesDefinitionFilter(
                 entry.Definition,
                 request.DefinitionFilter))
@@ -165,7 +176,10 @@ public sealed class ReadCharacterCombatSkillAtlas(
                 >= CombatSkillCatalogueFilter.MaximumCandidateCount,
             issues,
             diagnostics,
-            entries);
+            entries)
+        {
+            FactionStudySummaries = factionStudySummaries
+        };
     }
 
     internal static CharacterCombatSkillAtlasEntry CreateEntry(
