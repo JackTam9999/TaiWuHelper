@@ -548,7 +548,8 @@ evidence, and refresh checkpoints.
 
 ### E10-008 — Verify the golden vertical and close Epic 10
 
-**Status:** Planned
+**Status:** In progress — technical verification complete; independent review
+and product-owner decision pending
 
 **Priority:** P1
 
@@ -563,47 +564,47 @@ unsupported development mechanics never become optimistic advice.
 
 #### Acceptance criteria
 
-- [ ] Domain tests cover contracts, validation, canonical ordering,
+- [x] Domain tests cover contracts, validation, canonical ordering,
       fingerprints, gap states, opportunity gates, plan states, conflicts,
       phases, alternatives, bounds, and cancellation.
-- [ ] Application tests cover one-snapshot coherence, version resolution,
+- [x] Application tests cover one-snapshot coherence, version resolution,
       satisfied, actionable, manual, incomplete, blocked, unsupported,
       conflict, bounded, cancellation, replacement, and repeatability paths.
-- [ ] Infrastructure tests prove guarded read-only access, source-change
+- [x] Infrastructure tests prove guarded read-only access, source-change
       discard, batched projection, bounded performance, and no new write path.
-- [ ] API tests cover schema compatibility, mapping, bilingual reason keys,
+- [x] API tests cover schema compatibility, mapping, bilingual reason keys,
       safe validation/failures, byte stability, and no machine paths or raw
       proprietary payloads.
-- [ ] Component and browser tests cover every required state, keyboard flow,
+- [x] Component and browser tests cover every required state, keyboard flow,
       focus recovery, live announcements, responsive layout, copy, and print.
-- [ ] Architecture tests forbid game/process control, mutable source types,
+- [x] Architecture tests forbid game/process control, mutable source types,
       screenshot/OCR/upload paths, persistence, and reversed dependencies.
-- [ ] The golden fixture pins one exact baseline, objective, capability gaps,
+- [x] The golden fixture pins one exact baseline, objective, capability gaps,
       opportunity registry, hard-gate evaluations, selected next phase,
       conditional phase, alternative, refresh checkpoint, and fingerprint.
-- [ ] A satisfied fixture returns no unnecessary development step.
-- [ ] A missing-current-fact fixture retains an unknown gap and does not compute
+- [x] A satisfied fixture returns no unnecessary development step.
+- [x] A missing-current-fact fixture retains an unknown gap and does not compute
       from zero.
-- [ ] A known opportunity with unknown current availability is not promoted to
+- [x] A known opportunity with unknown current availability is not promoted to
       available.
-- [ ] An unmet hard prerequisite cannot be outweighed by contribution or
+- [x] An unmet hard prerequisite cannot be outweighed by contribution or
       preference.
-- [ ] An unsupported inheritance or training mechanic produces an explicit
+- [x] An unsupported inheritance or training mechanic produces an explicit
       unsupported/evidence-incomplete result and no actionable step.
-- [ ] A multiple-objective fixture produces deterministic typed conflicts rather
+- [x] A multiple-objective fixture produces deterministic typed conflicts rather
       than an averaged universal build.
-- [ ] Deliberate bounds and cancellation expose truthful coverage without
+- [x] Deliberate bounds and cancellation expose truthful coverage without
       global-optimum language.
-- [ ] Historical/current or supported/unsupported version fixtures resolve
+- [x] Historical/current or supported/unsupported version fixtures resolve
       different registries or typed unsupported results as appropriate.
-- [ ] Stable repeated input produces byte-stable semantic output apart from
+- [x] Stable repeated input produces byte-stable semantic output apart from
       explicitly excluded capture and elapsed fields.
-- [ ] Before/after hashes prove saves, game files, catalogues, caches,
+- [x] Before/after hashes prove saves, game files, catalogues, caches,
       configuration, and fixtures remain unchanged during representative runs.
-- [ ] Performance evidence records cold/warm timings, source reads, capability
+- [x] Performance evidence records cold/warm timings, source reads, capability
       counts, opportunity counts, pruning counts, combinations, bounds, and
       cancellation behavior.
-- [ ] A bilingual manual review confirms that one primary result explains the
+- [x] A bilingual manual review confirms that one primary result explains the
       current state, target, next phase, conditional phases, conflicts,
       evidence, and limitations without implying automation or prediction.
 - [ ] An independent review finds no remaining P0 or P1 correctness, safety,
@@ -613,11 +614,23 @@ unsupported development mechanics never become optimistic advice.
 
 #### Evidence
 
-- Planned golden and current companion-development scenario.
-- Planned independent review.
-- Planned bilingual manual and browser verification.
-- Planned Release build, full-solution, and explicit guarded integration
-  results.
+- Recorded sanitized golden fixture:
+  `docs/scenarios/evidence/E10-008-companion-development-golden.json` and
+  `tests/TaiWu.API.UnitTests/Controllers/CompanionDevelopmentGoldenVerticalTests.cs`.
+- Recorded representative scenario and aggregate metadata:
+  `docs/scenarios/E10-008-companion-development-golden-vertical.md` and
+  `docs/scenarios/evidence/E10-008-companion-development-verification-metadata.json`.
+- Recorded automated, manual/browser, and implementation closure reviews:
+  `docs/reviews/E10-008-automated-verification.md`,
+  `E10-008-manual-verification.md`, and
+  `E10-008-implementation-closure-audit.md`.
+- Release verification passed 1,895 non-opt-in tests plus one explicit guarded
+  configured-save integration; the complete Release build passed with zero
+  warnings and zero errors.
+- Before/after guards reported zero changes across 13 external
+  source/configuration/fixture files and 11 integration-resolved save/game/text
+  sources. The path sets may overlap; no paths or hashes are committed.
+- Independent review and the product-owner completion decision remain pending.
 
 ## Backlog completion rule
 

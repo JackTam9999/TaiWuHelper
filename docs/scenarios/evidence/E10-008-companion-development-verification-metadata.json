@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "evidenceDate": "2026-08-26",
+  "dataClassification": "sanitized-aggregate-only",
+  "testMatrix": {
+    "domainPassed": 819,
+    "applicationPassed": 280,
+    "infrastructureUnitPassed": 159,
+    "apiAndPresentationPassed": 505,
+    "architecturePassed": 132,
+    "nonOptInPassedTotal": 1895,
+    "guardedConfiguredSavePassed": 1
+  },
+  "representativePerformance": {
+    "snapshotStatus": "Partial",
+    "candidateSourceFactCount": 5,
+    "currentFactCount": 103,
+    "coldSourceReadMilliseconds": 21581,
+    "reusedSnapshotProjectionMilliseconds": 9,
+    "warmSnapshotMilliseconds": 2,
+    "planningMilliseconds": 2,
+    "sourceReadCount": 1,
+    "gapEvaluationCount": 1,
+    "registeredOpportunityCount": 0,
+    "evaluatedOpportunityCount": 0,
+    "phaseCount": 0,
+    "stepCount": 0,
+    "exploredCombinationCount": 0,
+    "reachedBoundCount": 0,
+    "cancellationFixtureOutcome": "CancelledZeroWork"
+  },
+  "nonInterference": {
+    "externalGuardedFileCount": 13,
+    "externalChangedFileCount": 0,
+    "integrationGuardedSourceFileCount": 11,
+    "integrationChangedSourceFileCount": 0,
+    "pathSetsMayOverlap": true
+  },
+  "browser": {
+    "wideViewport": "959x900",
+    "wideContentWidth": 944,
+    "narrowViewport": "390x844",
+    "narrowContentWidth": 375,
+    "stateCount": 10,
+    "nativeButtonCount": 12,
+    "horizontalOverflow": false,
+    "englishTraditionalChineseParity": true
+  },
+  "excluded": [
+    "machine paths",
+    "hash values",
+    "secret values",
+    "save-derived identities",
+    "save-derived capability values",
+    "proprietary payloads"
+  ]
+}

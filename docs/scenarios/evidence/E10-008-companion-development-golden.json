@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "E10-GOLD-SYN-GAP-001",
+  "fixtureKind": "sanitized-synthetic-gap-only",
+  "input": {
+    "candidateReference": "companion:9",
+    "candidateSourceIdentity": "APPROVED_COMPANION_CANDIDATE_UNION",
+    "candidateSourceVersion": "1",
+    "objectiveIdentity": "MARTIAL_BASE_APTITUDE_TARGET",
+    "objectiveVersion": "1",
+    "disciplineDomain": "Martial",
+    "disciplineType": 0,
+    "currentValue": 40,
+    "minimumTarget": 50,
+    "registryIdentity": "COMPANION_DEVELOPMENT_OPPORTUNITIES",
+    "registryVersion": "1"
+  },
+  "expected": {
+    "status": "Complete",
+    "snapshotStatus": "Complete",
+    "candidateState": "Eligible",
+    "targetKind": "Minimum",
+    "gapState": "PositiveGap",
+    "numericGap": 10,
+    "outcome": "GapReported",
+    "hasVerifiedPlan": false,
+    "registeredOpportunityCount": 0,
+    "hardGateEvaluations": [],
+    "nextPhase": null,
+    "conditionalPhases": [],
+    "alternatives": [],
+    "refreshCheckpoint": null,
+    "coverage": {
+      "examinedOpportunityCount": 0,
+      "evaluatedOpportunityCount": 0,
+      "phaseCount": 0,
+      "stepCount": 0,
+      "exploredCombinationCount": 0,
+      "retainedAlternativeCount": 0,
+      "terminator": "Completed",
+      "reachedBounds": []
+    },
+    "workCounts": {
+      "snapshotReads": 0,
+      "snapshotReuses": 1,
+      "objectiveResolutions": 1,
+      "registryResolutions": 1,
+      "baselineConstructions": 1,
+      "gapEvaluations": 1,
+      "opportunityEvaluations": 0,
+      "searches": 1,
+      "selections": 0
+    },
+    "fingerprints": {
+      "result": "4432C2F04AC874B1BEF8B870B15681F78DE3871389D0DB25CA753982C5E1A420",
+      "plan": "132A20244A931CEF7DCDEAAE824E54FC23B258DA08849ADEB1F62CC59597E742",
+      "baseline": "83A02A4C6E0421CF929CAD2260B5513D9ECA999BDCE8B9DEC38A7811EFBC85A1",
+      "objective": "2F71A059B180FE474C5BED188DB381F38A6E3F24EDCF5D294970FBC23C188244",
+      "gapAnalysis": "27B00AE7E891E8E1940E7742FE4A74AD598CA5A5E0B95125F63BE378E825DD22",
+      "registry": "2C7BA8968CDE1A8986E1C5E97B5C7172B99FFFA88F6A2B7AA14116D91C6D4264",
+      "coverage": "784DD3F704DFA8957FB739CAD31F699263E135A2FB749A4AE289F9DB99662378"
+    }
+  }
+}

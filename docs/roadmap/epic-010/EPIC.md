@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Status | Planned |
+| Status | In progress |
 | Milestone | 10 |
 | Target release | TBD |
-| Last updated | 2026-08-25 |
+| Last updated | 2026-08-26 |
 
 ## Summary
 

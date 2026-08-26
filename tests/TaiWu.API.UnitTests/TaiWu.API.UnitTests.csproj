@@ -14,4 +14,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\TaiWuAPI\TaiWuAPI.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\scenarios\evidence\E10-008-companion-development-golden.json">
+      <LogicalName>TaiWu.API.UnitTests.Fixtures.CompanionDevelopmentGolden.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
 </Project>

@@ -6,6 +6,7 @@ using TaiWu.Application.CombatSkills;
 using TaiWu.Application.CompanionCandidates;
 using TaiWu.Application.CompanionDevelopment;
 using TaiWu.Domain.CompanionCandidates;
+using TaiWu.Domain.CompanionDevelopment;
 using TaiWu.Domain.CompanionRoles;
 using TaiWu.Infrastructure.Catalogue;
 using TaiWu.Infrastructure.SaveGames;
@@ -179,7 +180,6 @@ public sealed class CompanionCandidateSnapshotIntegrationTests(
         var second = await workflow.ExecuteAsync(
             request,
             TestContext.Current.CancellationToken);
-        var after = await CaptureAsync(guardedPaths);
 
         Assert.True(
             reused.Status is CompanionDevelopmentSnapshotReadStatus.Complete
@@ -197,6 +197,50 @@ public sealed class CompanionCandidateSnapshotIntegrationTests(
         Assert.Equal(103, firstSnapshot.CurrentFacts.Length);
         Assert.Equal(reusedSnapshot.Fingerprint, firstSnapshot.Fingerprint);
         Assert.Equal(firstSnapshot.Fingerprint, secondSnapshot.Fingerprint);
+        var discipline = new CandidateDisciplineIdentity(
+            CandidateDisciplineDomain.Martial,
+            0);
+        var currentFact = Assert.IsType<CandidateProfileFact>(
+            firstSnapshot.SelectedProfile.FindFact(
+                new CandidateProfileFieldIdentity(
+                    CandidateProfileField.BaseMartialQualification,
+                    discipline)));
+        Assert.Equal(CandidateEvidenceState.Confirmed, currentFact.State);
+        var currentValue = Assert.IsType<CandidateFactValue>(
+            currentFact.Value).Int16Value;
+        var planningRequest = CompanionDevelopmentPlanningRequest.CurrentGapOnly(
+            selected,
+            discipline,
+            currentValue);
+        var planner = new PlanCompanionDevelopment(workflow);
+        var reusedPlan = planner.ExecuteFromSnapshot(
+            planningRequest,
+            reused,
+            TestContext.Current.CancellationToken);
+        var planningWatch = Stopwatch.StartNew();
+        var currentPlan = await planner.ExecuteAsync(
+            planningRequest,
+            TestContext.Current.CancellationToken);
+        planningWatch.Stop();
+        var after = await CaptureAsync(guardedPaths);
+
+        Assert.Equal(CompanionDevelopmentPlanningStatus.Complete,
+            reusedPlan.Status);
+        Assert.Equal(reusedPlan.Status, currentPlan.Status);
+        Assert.Equal(reusedPlan.Fingerprint, currentPlan.Fingerprint);
+        Assert.Equal(reusedPlan.Plan!.Fingerprint, currentPlan.Plan!.Fingerprint);
+        Assert.Equal(CompanionDevelopmentPlanOutcome.AlreadySatisfied,
+            currentPlan.Plan.Outcome);
+        Assert.Single(currentPlan.Plan.GapAnalysis.Gaps);
+        Assert.Empty(currentPlan.Plan.Registry.Opportunities);
+        Assert.Empty(currentPlan.Plan.Phases);
+        Assert.Empty(currentPlan.Plan.Alternatives);
+        Assert.Equal(1, currentPlan.WorkCounts.SnapshotReads);
+        Assert.Equal(1, currentPlan.WorkCounts.GapEvaluations);
+        Assert.Equal(0, currentPlan.WorkCounts.OpportunityEvaluations);
+        Assert.Equal(0,
+            currentPlan.Plan.Coverage.ExploredCombinationCount);
+        Assert.Empty(currentPlan.Plan.Coverage.ReachedBounds);
         Assert.Equal(before, after);
         Assert.True(
             coldWatch.Elapsed <= TimeSpan.FromSeconds(30),
@@ -205,15 +249,28 @@ public sealed class CompanionCandidateSnapshotIntegrationTests(
             warmWatch.Elapsed <= TimeSpan.FromSeconds(2),
             $"Warm development snapshot took {warmWatch.Elapsed.TotalSeconds:F3} seconds.");
         output.WriteLine(
-            "E10-001 selected snapshot: status={0}; sourceFacts={1}; "
+            "E10-008 representative vertical: status={0}; sourceFacts={1}; "
             + "currentFacts={2}; coldMs={3:F0}; reuseMs={4:F0}; "
-            + "warmMs={5:F0}; guardedFiles={6}.",
+            + "warmMs={5:F0}; planMs={6:F0}; sourceReads={7}; "
+            + "gapEvaluations={8}; "
+            + "registeredOpportunities={9}; evaluatedOpportunities={10}; "
+            + "phases={11}; steps={12}; combinations={13}; bounds={14}; "
+            + "guardedFiles={15}.",
             first.Status,
             firstSnapshot.CandidateSourceFacts.Length,
             firstSnapshot.CurrentFacts.Length,
             coldWatch.Elapsed.TotalMilliseconds,
             reuseWatch.Elapsed.TotalMilliseconds,
             warmWatch.Elapsed.TotalMilliseconds,
+            planningWatch.Elapsed.TotalMilliseconds,
+            currentPlan.WorkCounts.SnapshotReads,
+            currentPlan.WorkCounts.GapEvaluations,
+            currentPlan.Plan.Coverage.RegisteredOpportunityCount,
+            currentPlan.Plan.Coverage.EvaluatedOpportunityCount,
+            currentPlan.Plan.Coverage.PhaseCount,
+            currentPlan.Plan.Coverage.StepCount,
+            currentPlan.Plan.Coverage.ExploredCombinationCount,
+            currentPlan.Plan.Coverage.ReachedBounds.Length,
             guardedPaths.Length);
     }
 
